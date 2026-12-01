@@ -9,6 +9,8 @@ const { logger } = require("../utils/logger")
 const vscode = require('vscode');
 const { z } = require('zod')
 const { ChatOpenAI } = require("@langchain/OpenAI");
+const { isStubMode } = require("../config/extensionConfig.js");
+const { createStubPlannerModel } = require("../stubs/stubChatModel.js");
 
 async function planner(state) {
     const schema = z.object({
@@ -20,15 +22,18 @@ async function planner(state) {
         ).describe("A list of code snippets with their descriptions")
     }).describe("An object containing a list of results");
 
-    let llm = new ChatOpenAI({
-        apiKey: state["llmAPI"],
-        model: state["modelName"],
-        temperature: 0,
-        maxTokens: 10000,
-        maxRetries: 5
-    }).withStructuredOutput(schema, {
-        strict: true,
-    });
+    // In stub mode the OpenAI model is replaced by a deterministic stub (no API key needed)
+    let llm = isStubMode()
+        ? createStubPlannerModel(state)
+        : new ChatOpenAI({
+            apiKey: state["llmAPI"],
+            model: state["modelName"],
+            temperature: 0,
+            maxTokens: 10000,
+            maxRetries: 5
+        }).withStructuredOutput(schema, {
+            strict: true,
+        });
 
     // from all the imports, extract only the ones actually used in the code we are analyzing
     const importedConstructsCode = extractUsedConstructs(state["inputCode"], state["importedConstructs"])

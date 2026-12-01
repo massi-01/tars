@@ -18,6 +18,16 @@
     "url": "https://github.com/leotodisco/tars"
   },
   "contributes": {
+    "configuration": {
+      "title": "TARS",
+      "properties": {
+        "tars.stubMode": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use stubbed LLM and embedding models instead of OpenAI and Ollama. Useful to demo and test TARS without an API key or a local Ollama instance."
+        }
+      }
+    },
     "commands": [
       {
         "command": "tars.flushDB",

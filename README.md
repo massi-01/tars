@@ -80,6 +80,17 @@ To actually use TARS, run the following commands:
 - `TARS: Log User Mind`  
   → Logs the current profiling data to the console (for debugging).
 
+#### 🧪 Stub Mode (no API key, no Ollama)
+
+To check that the whole pipeline works without an OpenAI API key or a local Ollama instance, enable the setting **`tars.stubMode`** (Settings → search "TARS", or add `"tars.stubMode": true` to `settings.json`).
+
+In stub mode:
+- the LLM is replaced by a deterministic stub (`src/stubs/stubChatModel.js`) that splits the code into blocks and returns explanations tagged `[STUB n/m]`, adapted to the user profile (experience, style, tone) and reporting whether RAG context and imported constructs were received;
+- the embedding model is replaced by a bag-of-words stub (`src/stubs/stubEmbeddings.js`), so `Index Project` and retrieval work offline;
+- the configuration step is optional, and stub explanations are cached separately from real ones.
+
+The Theory of Mind quiz (`TARS: Theory Of Mind Profiler`) should still be completed before running `Explain Code`. After toggling stub mode, run `Flush DB` before re-indexing, since the two embedding models are not compatible.
+
 ---
 
 ## 🧠 What is Theory of Mind + Perspective Taking?
