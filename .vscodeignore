@@ -16,3 +16,6 @@ node_modules/**
 esbuild.js
 .vscode/**
 test/**
+coverage/**
+.mocharc.json
+.c8rc.json

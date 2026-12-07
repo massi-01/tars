@@ -1,0 +1,132 @@
+/**
+ * Minimal in-memory replacement of the `vscode` module. It implements only what TARS uses
+ * and records messages, panels and decorations so that tests can assert on them.
+ */
+class Position {
+    constructor(line, character) {
+        this.line = line;
+        this.character = character;
+    }
+}
+
+class Range {
+    constructor(a, b, c, d) {
+        this.start = typeof a === "number" ? new Position(a, b) : a;
+        this.end = typeof a === "number" ? new Position(c, d) : b;
+    }
+
+    get isEmpty() {
+        return this.start.line === this.end.line && this.start.character === this.end.character;
+    }
+}
+
+const SymbolKind = {
+    Module: 1, Namespace: 2, Package: 3, Class: 4, Method: 5, Property: 6, Field: 7, Constructor: 8,
+    Enum: 9, Interface: 10, Function: 11, Variable: 12, Constant: 13, Struct: 22, TypeParameter: 25
+};
+
+function createVscodeMock({ settings = {} } = {}) {
+    const messages = { info: [], warning: [], error: [] };
+    const panels = [];
+    const registeredCommands = {};
+
+    return {
+        Position,
+        Range,
+        SymbolKind,
+        ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3 },
+        ViewColumn: { One: 1, Beside: -2 },
+        window: {
+            activeTextEditor: undefined,
+            activeColorTheme: { kind: 2 },
+            showInformationMessage: (m) => { messages.info.push(m); },
+            showWarningMessage: (m) => { messages.warning.push(m); },
+            showErrorMessage: (m) => { messages.error.push(m); },
+            createTextEditorDecorationType: (options) => ({ options }),
+            createWebviewPanel: (id, title) => {
+                const panel = {
+                    id,
+                    title,
+                    webview: {
+                        html: "",
+                        onDidReceiveMessage: (listener) => { panel.send = listener; }
+                    }
+                };
+                panels.push(panel);
+                return panel;
+            }
+        },
+        workspace: {
+            workspaceFolders: undefined,
+            getConfiguration: (section) => ({
+                get: (key, defaultValue) => settings[`${section}.${key}`] ?? defaultValue
+            }),
+            findFiles: async () => [],
+            openTextDocument: async () => { throw new Error("openTextDocument not configured"); }
+        },
+        commands: {
+            executeCommand: async () => [],
+            registerCommand: (name, callback) => {
+                registeredCommands[name] = callback;
+                return { dispose() { } };
+            }
+        },
+        // test-only handles
+        settings,
+        messages,
+        panels,
+        registeredCommands
+    };
+}
+
+function createDocument(text, languageId = "javascript") {
+    const lines = text.split("\n");
+    const offsetAt = ({ line, character }) => {
+        if (line >= lines.length) return text.length;
+        const lineStart = lines.slice(0, line).reduce((sum, l) => sum + l.length + 1, 0);
+        return lineStart + Math.min(character, lines[line].length);
+    };
+
+    return {
+        uri: `file:///${languageId}`,
+        languageId,
+        lineCount: lines.length,
+        lineAt: (line) => ({ text: lines[line].replace(/\r$/, "") }),
+        getText: (range) => range ? text.slice(offsetAt(range.start), offsetAt(range.end)) : text,
+        positionAt: (offset) => {
+            const before = text.slice(0, offset).split("\n");
+            return new Position(before.length - 1, before[before.length - 1].length);
+        }
+    };
+}
+
+function createEditor(document, selection = new Range(0, 0, 0, 0)) {
+    const applied = [];
+    return {
+        document,
+        selection,
+        applied,
+        setDecorations: (type, ranges) => { applied.push({ type, ranges }); }
+    };
+}
+
+function createContext(initialState = {}) {
+    const state = new Map(Object.entries(initialState));
+    return {
+        subscriptions: [],
+        globalState: {
+            get: (key) => state.get(key),
+            update: async (key, value) => { state.set(key, value); }
+        }
+    };
+}
+
+/** Builds a document symbol covering the given lines (inclusive). */
+function createSymbol(document, name, kind, startLine, endLine, children = []) {
+    const range = new Range(startLine, 0, endLine, document.lineAt(endLine).text.length);
+    return { name, kind, range, children };
+}
+
+module.exports = {
+    Range, SymbolKind, createVscodeMock, createDocument, createEditor, createContext, createSymbol
+};

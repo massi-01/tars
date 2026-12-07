@@ -90,7 +90,11 @@
     "package": "node esbuild.js --production",
     "lint": "eslint .",
     "pretest": "npm run lint",
-    "test": "vscode-test"
+    "test": "npm run test:coverage && npm run test:integration",
+    "test:unit": "mocha",
+    "test:coverage": "c8 mocha",
+    "pretest:integration": "npm run compile",
+    "test:integration": "vscode-test"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
@@ -99,8 +103,10 @@
     "@vscode/test-cli": "^0.0.10",
     "@vscode/test-electron": "^2.4.1",
     "@xenova/transformers": "^2.17.2",
+    "c8": "^9.1.0",
     "esbuild": "^0.25.12",
-    "eslint": "^9.19.0"
+    "eslint": "^9.19.0",
+    "mocha": "^10.8.2"
   },
   "dependencies": {
     "@huggingface/inference": "^2.8.1",

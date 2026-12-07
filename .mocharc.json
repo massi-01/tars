@@ -1,0 +1,6 @@
+{
+  "ui": "tdd",
+  "require": ["./test/unit/helpers/setup.js"],
+  "spec": ["test/unit/**/*.test.js"],
+  "timeout": 20000
+}

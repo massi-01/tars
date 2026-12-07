@@ -85983,7 +85983,7 @@ var require_stubChatModel = __commonJS({
         if (state.documentationContext && state.documentationContext.trim()) {
           parts.push(`RAG context received (${state.documentationContext.length} chars).`);
         }
-        const importedCount = Array.isArray(state.importedConstructs) ? state.importedConstructs.length : 0;
+        const importedCount = Object.keys(state.importedConstructs || {}).length;
         if (importedCount > 0) {
           parts.push(`${importedCount} imported construct(s) available.`);
         }
