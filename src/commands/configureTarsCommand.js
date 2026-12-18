@@ -1,39 +1,54 @@
 const vscode = require('vscode');
+const { ConfigService } = require('../services/configService');
+const { logger } = require('../utils/logger');
 
 /**
- * Tars configuration command
+ * Tars configuration command. Restituisce una Promise risolta al salvataggio o chiusura della WebView.
  * @param {vscode.ExtensionContext} context
+ * @returns {Promise<object|undefined>}
  */
 function configureTars(context) {
-    const panel = vscode.window.createWebviewPanel(
-        "configuration",
-        "TARS Configuration",
-        vscode.ViewColumn.One,
-        { enableScripts: true }
-    );
+    const configService = new ConfigService(context);
 
-    panel.webview.html = viewPanel();
+    return new Promise((resolve) => {
+        try {
+            const panel = vscode.window.createWebviewPanel(
+                "configuration",
+                "TARS Configuration",
+                vscode.ViewColumn.One,
+                { enableScripts: true }
+            );
 
-    panel.webview.onDidReceiveMessage(
-        async (message) => {
-            if (message.type === "modelConfig") {
-                const answers = message.value.answers;
+            panel.webview.html = viewPanel();
 
-                // ✅ convert array → stable object schema
-                const config = {
-                    llmName: answers.find(x => x.question === "LLM")?.answer || null,
-                    llmType: "openai",
-                    apiKey: answers.find(x => x.question === "OpenAI API Key")?.answer || null
-                };
+            let settled = false;
+            const finish = (value) => {
+                if (!settled) {
+                    settled = true;
+                    resolve(value);
+                }
+            };
 
-                await context.globalState.update("tarsConfiguration", config);
+            panel.webview.onDidReceiveMessage(async (message) => {
+                if (!message || message.type !== 'modelConfig') {
+                    return;
+                }
+                const saved = await configService.saveConfig(message.value || {});
+                vscode.window.showInformationMessage('TARS configuration saved.');
+                if (typeof panel.dispose === 'function') {
+                    panel.dispose();
+                }
+                finish(saved);
+            });
 
-                vscode.window.showInformationMessage("Configuration saved!");
+            if (typeof panel.onDidDispose === 'function') {
+                panel.onDidDispose(() => finish(undefined));
             }
-        },
-        undefined,
-        context.subscriptions
-    );
+        } catch (err) {
+            logger.error('main', `Failed to open TARS configuration panel: ${err.message}`);
+            resolve(undefined);
+        }
+    });
 }
 
 function viewPanel() {
@@ -44,67 +59,28 @@ function viewPanel() {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Configurazione TARS</title>
-
         <style>
-            body {
-                font-family: sans-serif;
-                padding: 20px;
-                background-color: #1e1e1e;
-                color: #ffffff;
-            }
-
+            body { font-family: sans-serif; padding: 20px; background-color: #1e1e1e; color: #ffffff; }
             h2 { color: #4fc3f7; }
-
-            label {
-                display: block;
-                margin-top: 15px;
-                font-weight: bold;
-            }
-
-            input, select {
-                width: 100%;
-                padding: 10px;
-                margin-top: 5px;
-                box-sizing: border-box;
-                border-radius: 6px;
-                border: 1px solid #555;
-                background-color: #2d2d2d;
-                color: white;
-            }
-
-            button {
-                margin-top: 25px;
-                padding: 12px;
-                background-color: #007acc;
-                color: white;
-                border: none;
-                border-radius: 6px;
-                cursor: pointer;
-                width: 100%;
-            }
-
-            button:hover {
-                background-color: #005fa3;
-            }
-
-            .container {
-                max-width: 500px;
-                margin: auto;
-            }
-
-            .description {
-                font-size: 12px;
-                color: #bbbbbb;
-                margin-top: 5px;
-            }
+            label { display: block; margin-top: 15px; font-weight: bold; }
+            input, select { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border-radius: 6px; border: 1px solid #555; background-color: #2d2d2d; color: white; }
+            button { margin-top: 25px; padding: 12px; background-color: #007acc; color: white; border: none; border-radius: 6px; cursor: pointer; width: 100%; }
+            button:hover { background-color: #005fa3; }
+            .container { max-width: 500px; margin: auto; }
+            .description { font-size: 12px; color: #bbbbbb; margin-top: 5px; }
         </style>
     </head>
-
     <body>
         <div class="container">
             <h2>TARS LLM Configuration</h2>
 
-            <label for="llmName">OpenAI Model</label>
+            <label for="provider">Provider</label>
+            <select id="provider">
+                <option value="openai">OpenAI (Cloud)</option>
+                <option value="ollama">Ollama (Local)</option>
+            </select>
+
+            <label for="llmName">Model Name</label>
             <select id="llmName">
                 <option value="gpt-4o">GPT-4o</option>
                 <option value="gpt-4.1">GPT-4.1</option>
@@ -113,40 +89,29 @@ function viewPanel() {
                 <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
             </select>
 
-            <div class="description">
-                Select the OpenAI model to use inside TARS.
-            </div>
+            <label for="baseUrl">Ollama Base URL</label>
+            <input type="text" id="baseUrl" value="http://localhost:11434">
 
             <label for="apiKey">OpenAI API Key</label>
             <input type="password" id="apiKey" placeholder="sk-...">
-
-            <div class="description">
-                Your API key will be stored inside VSCode global state.
-            </div>
+            <div class="description">Your API key will be stored inside VSCode global state.</div>
 
             <button onclick="submitConfig()">Save configuration</button>
         </div>
-
         <script>
             const vscode = acquireVsCodeApi();
-
             function submitConfig() {
+                const provider = document.getElementById("provider").value;
                 const llmName = document.getElementById("llmName").value;
+                const baseUrl = document.getElementById("baseUrl").value;
                 const apiKey = document.getElementById("apiKey").value;
-
-                if (!apiKey || apiKey.trim() === "") {
+                if (provider === "openai" && (!apiKey || apiKey.trim() === "")) {
                     alert("Please insert your OpenAI API Key.");
                     return;
                 }
-
                 vscode.postMessage({
                     type: "modelConfig",
-                    value: {
-                        answers: [
-                            { question: "LLM", answer: llmName },
-                            { question: "OpenAI API Key", answer: apiKey }
-                        ]
-                    }
+                    value: { provider, llmName, baseUrl, apiKey }
                 });
             }
         </script>
@@ -155,26 +120,20 @@ function viewPanel() {
     `;
 }
 
-/**
- * Recupera config salvata
- */
 function getSavedConfig(context) {
-    return context.globalState.get("tarsConfiguration") || null;
+    const configService = new ConfigService(context);
+    return configService.getConfig();
 }
 
-/**
- * Flush config
- */
 async function flushConfiguration(context) {
-    await context.globalState.update("tarsConfiguration", undefined);
+    const configService = new ConfigService(context);
+    await configService.clearConfig();
     vscode.window.showInformationMessage("TARS configuration cleared");
 }
 
-/**
- * Show config safely
- */
 function showConfig(context) {
-    const config = context.globalState.get("tarsConfiguration");
+    const configService = new ConfigService(context);
+    const config = configService.getConfig();
 
     if (!config) {
         vscode.window.showInformationMessage("No TARS configuration found");
@@ -183,7 +142,8 @@ function showConfig(context) {
 
     const configString = [
         `- LLM: ${config.llmName ?? "not set"}`,
-        `- Type: ${config.llmType ?? "not set"}`,
+        `- Type: ${config.provider ?? "not set"}`,
+        `- Base URL: ${config.baseUrl ?? "not set"}`,
         `- OpenAI API: ${config.apiKey ? "******" : "not set"}`
     ].join("\n");
 

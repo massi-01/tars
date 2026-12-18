@@ -1,15 +1,14 @@
 const { ChatOllama } = require("@langchain/ollama");
-const { ChatOpenAI } = require("@langchain/OpenAI");
-const { logger } = require("../utils/logger");
+const { ChatOpenAI } = require("@langchain/openai");
 const { LLMType } = require("./agentState");
 const vscode = require('vscode');
 const fetch = require('node-fetch');
 
 const LLMFactory = {
-    createLLM: async function (llmType, modelName, apiKey) {
+    createLLM: async function (llmType, modelName, apiKey, options = {}) {
         switch (llmType) {
-            // case LLMType.OLLAMA:
-            //     return await initializeOllamaModel(modelName);
+            case LLMType.OLLAMA:
+                return await initializeOllamaModel(modelName, options);
 
             case LLMType.OPENAI:
                 return new ChatOpenAI({
@@ -35,47 +34,46 @@ const LLMFactory = {
     }
 };
 
-module.exports = { LLMFactory };
+async function initializeOllamaModel(modelName, options = {}) {
+    const baseUrl = options.baseUrl || "http://localhost:11434";
+    const numCtx = typeof options.numCtx === "number" ? options.numCtx : 4096;
 
-
-async function initializeOllamaModel(modelName) {
     try {
-        // 1. Verifica se Ollama è attivo
-        const pingResponse = await fetch('http://localhost:11434');
+        const pingResponse = await fetch(baseUrl);
         if (!pingResponse.ok) {
-            vscode.window.showErrorMessage("Ollama is not running on http://localhost:11434");
+            vscode.window.showErrorMessage(`Ollama is not running on ${baseUrl}`);
             return null;
         }
 
-        // 2. Ottieni la lista dei modelli
-        const tagsRes = await fetch('http://localhost:11434/api/tags');
+        const tagsRes = await fetch(`${baseUrl}/api/tags`);
         const tagsJson = await tagsRes.json();
-        const availableModels = tagsJson.models.map((m) => m.name);
+        const availableModels = (tagsJson.models || []).map((m) => m.name);
 
         if (!availableModels.includes(modelName)) {
             vscode.window.showInformationMessage(`Pulling Ollama model: ${modelName}\n It may require some time.`);
-            const pullRes = await fetch('http://localhost:11434/api/pull', {
+            const pullRes = await fetch(`${baseUrl}/api/pull`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: modelName })
             });
 
             if (!pullRes.ok) {
-                console.log("ERRORE QUANDO PULLO KING")
-                throw new Error("Errore durante il download del modello.");
+                throw new Error("Error downloading Ollama model.");
             }
 
             vscode.window.showInformationMessage(`Model "${modelName}" successfully downloaded.`);
         }
 
         return new ChatOllama({
-            baseUrl: "http://localhost:11434",
+            baseUrl,
             model: modelName,
+            numCtx,
             temperature: 0
         });
-
     } catch (err) {
         vscode.window.showErrorMessage("Errore con Ollama: " + err.message);
         return null;
     }
 }
+
+module.exports = { LLMFactory };

@@ -62631,36 +62631,6 @@ var require_langgraph = __commonJS({
   }
 });
 
-// src/agent/agentState.js
-var require_agentState = __commonJS({
-  "src/agent/agentState.js"(exports2, module2) {
-    var { Annotation } = require_langgraph();
-    var agentState = Annotation.Root({
-      document: Annotation(),
-      inputCode: Annotation(),
-      userProfile: Annotation(),
-      importedConstructs: Annotation(),
-      documentationContext: Annotation(),
-      outputString: Annotation(),
-      outputStructure: Annotation(),
-      syntaxCheckMessage: Annotation(),
-      critique: Annotation(),
-      modelName: Annotation(),
-      llmType: Annotation(),
-      maxAttempts: Annotation(),
-      currentAttemptNumber: Annotation(),
-      llmAPI: Annotation()
-    });
-    var LLMType = class {
-      static OPENAI = "OpenAIModel";
-      static HUGGINGFACE = "HuggingFaceModel";
-      static OLLAMA = "OllamaModel";
-      static DEEPSEEK = "DeepSeek";
-    };
-    module2.exports = { agentState, LLMType };
-  }
-});
-
 // node_modules/@langchain/core/prompts.cjs
 var require_prompts3 = __commonJS({
   "node_modules/@langchain/core/prompts.cjs"(exports2, module2) {
@@ -82542,9 +82512,9 @@ var require_zod = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/utils/azure.cjs
+// node_modules/@langchain/openai/dist/utils/azure.cjs
 var require_azure = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/utils/azure.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/utils/azure.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getEndpoint = void 0;
@@ -82571,9 +82541,9 @@ var require_azure = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/utils/errors.cjs
+// node_modules/@langchain/openai/dist/utils/errors.cjs
 var require_errors4 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/utils/errors.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/utils/errors.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.addLangChainErrorFields = void 0;
@@ -82589,9 +82559,9 @@ Troubleshooting URL: https://js.langchain.com/docs/troubleshooting/errors/${lc_e
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/utils/openai.cjs
+// node_modules/@langchain/openai/dist/utils/openai.cjs
 var require_openai2 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/utils/openai.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/utils/openai.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.formatToOpenAIToolChoice = exports2.formatToOpenAIAssistantTool = exports2.formatToOpenAITool = exports2.formatToOpenAIFunction = exports2.wrapOpenAIClientError = void 0;
@@ -82662,9 +82632,9 @@ var require_openai2 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/utils/openai-format-fndef.cjs
+// node_modules/@langchain/openai/dist/utils/openai-format-fndef.cjs
 var require_openai_format_fndef = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/utils/openai-format-fndef.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/utils/openai-format-fndef.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.formatFunctionDefinitions = void 0;
@@ -82742,9 +82712,9 @@ var require_openai_format_fndef = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/utils/tools.cjs
+// node_modules/@langchain/openai/dist/utils/tools.cjs
 var require_tools2 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/utils/tools.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/utils/tools.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2._convertToOpenAITool = void 0;
@@ -82786,9 +82756,9 @@ var require_tools2 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/chat_models.cjs
+// node_modules/@langchain/openai/dist/chat_models.cjs
 var require_chat_models4 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/chat_models.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/chat_models.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.ChatOpenAI = exports2._convertMessagesToOpenAIParams = exports2.messageToOpenAIRole = void 0;
@@ -84356,9 +84326,9 @@ var require_chat_models4 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/azure/chat_models.cjs
+// node_modules/@langchain/openai/dist/azure/chat_models.cjs
 var require_chat_models5 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/azure/chat_models.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/azure/chat_models.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.AzureChatOpenAI = void 0;
@@ -84584,9 +84554,9 @@ var require_chunk_array2 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/llms.cjs
+// node_modules/@langchain/openai/dist/llms.cjs
 var require_llms4 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/llms.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/llms.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.OpenAI = void 0;
@@ -85013,9 +84983,9 @@ var require_llms4 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/azure/llms.cjs
+// node_modules/@langchain/openai/dist/azure/llms.cjs
 var require_llms5 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/azure/llms.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/azure/llms.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.AzureOpenAI = void 0;
@@ -85167,9 +85137,9 @@ var require_llms5 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/embeddings.cjs
+// node_modules/@langchain/openai/dist/embeddings.cjs
 var require_embeddings5 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/embeddings.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/embeddings.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.OpenAIEmbeddings = void 0;
@@ -85339,9 +85309,9 @@ var require_embeddings5 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/azure/embeddings.cjs
+// node_modules/@langchain/openai/dist/azure/embeddings.cjs
 var require_embeddings6 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/azure/embeddings.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/azure/embeddings.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.AzureOpenAIEmbeddings = void 0;
@@ -85457,9 +85427,9 @@ var require_embeddings6 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/types.cjs
+// node_modules/@langchain/openai/dist/types.cjs
 var require_types10 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/types.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/types.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
   }
@@ -85472,9 +85442,9 @@ var require_tools3 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/tools/dalle.cjs
+// node_modules/@langchain/openai/dist/tools/dalle.cjs
 var require_dalle = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/tools/dalle.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/tools/dalle.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.DallEAPIWrapper = void 0;
@@ -85643,9 +85613,9 @@ var require_dalle = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/tools/index.cjs
+// node_modules/@langchain/openai/dist/tools/index.cjs
 var require_tools4 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/tools/index.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/tools/index.cjs"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -85668,9 +85638,9 @@ var require_tools4 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/utils/prompts.cjs
+// node_modules/@langchain/openai/dist/utils/prompts.cjs
 var require_prompts4 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/utils/prompts.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/utils/prompts.cjs"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.convertPromptToOpenAI = void 0;
@@ -85685,9 +85655,9 @@ var require_prompts4 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/dist/index.cjs
+// node_modules/@langchain/openai/dist/index.cjs
 var require_dist6 = __commonJS({
-  "node_modules/@langchain/OpenAI/dist/index.cjs"(exports2) {
+  "node_modules/@langchain/openai/dist/index.cjs"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -85731,53 +85701,40 @@ var require_dist6 = __commonJS({
   }
 });
 
-// node_modules/@langchain/OpenAI/index.cjs
-var require_OpenAI = __commonJS({
-  "node_modules/@langchain/OpenAI/index.cjs"(exports2, module2) {
+// node_modules/@langchain/openai/index.cjs
+var require_openai3 = __commonJS({
+  "node_modules/@langchain/openai/index.cjs"(exports2, module2) {
     module2.exports = require_dist6();
   }
 });
 
-// src/utils/logger.js
-var require_logger = __commonJS({
-  "src/utils/logger.js"(exports2, module2) {
-    var Logger = class {
-      constructor() {
-        this.subsystemColors = {
-          main: "\x1B[34m",
-          // Blu
-          model: "\x1B[36m",
-          // Cyan
-          retriever: "\x1B[32m",
-          // Verde (diverso da model)
-          agent: "\x1B[35m",
-          // Magenta
-          reset: "\x1B[0m"
-        };
-      }
-      log(level, functionName, message) {
-        const color2 = this.subsystemColors[functionName] || this.subsystemColors.reset;
-        const formattedMessage = `[${(/* @__PURE__ */ new Date()).toISOString()}] [${level}] [${functionName.toUpperCase()}] ${message}`;
-        console.log(color2 + formattedMessage + this.subsystemColors.reset);
-      }
-      info(subsystemName, message) {
-        this.log("INFO", subsystemName, message);
-      }
-      warn(subsystemName, message) {
-        this.log("WARN", subsystemName, message);
-      }
-      error(subsystemName, message) {
-        this.log("ERROR", subsystemName, message);
-      }
-      success(subsystemName, message) {
-        this.log("SUCCESS", subsystemName, message);
-      }
-      debug(subsystemName, message) {
-        this.log("DEBUG", subsystemName, message);
-      }
+// src/agent/agentState.js
+var require_agentState = __commonJS({
+  "src/agent/agentState.js"(exports2, module2) {
+    var { Annotation } = require_langgraph();
+    var agentState = Annotation.Root({
+      document: Annotation(),
+      inputCode: Annotation(),
+      userProfile: Annotation(),
+      importedConstructs: Annotation(),
+      documentationContext: Annotation(),
+      outputString: Annotation(),
+      outputStructure: Annotation(),
+      syntaxCheckMessage: Annotation(),
+      critique: Annotation(),
+      modelName: Annotation(),
+      llmType: Annotation(),
+      maxAttempts: Annotation(),
+      currentAttemptNumber: Annotation(),
+      llmAPI: Annotation()
+    });
+    var LLMType = class {
+      static OPENAI = "OpenAIModel";
+      static HUGGINGFACE = "HuggingFaceModel";
+      static OLLAMA = "OllamaModel";
+      static DEEPSEEK = "DeepSeek";
     };
-    var logger = new Logger();
-    module2.exports = { logger };
+    module2.exports = { agentState, LLMType };
   }
 });
 
@@ -85785,16 +85742,15 @@ var require_logger = __commonJS({
 var require_llmFactory = __commonJS({
   "src/agent/llmFactory.js"(exports2, module2) {
     var { ChatOllama } = require_ollama();
-    var { ChatOpenAI } = require_OpenAI();
-    var { logger } = require_logger();
+    var { ChatOpenAI } = require_openai3();
     var { LLMType } = require_agentState();
     var vscode2 = require("vscode");
     var fetch2 = require_lib2();
     var LLMFactory = {
-      createLLM: async function(llmType, modelName, apiKey) {
+      createLLM: async function(llmType, modelName, apiKey, options = {}) {
         switch (llmType) {
-          // case LLMType.OLLAMA:
-          //     return await initializeOllamaModel(modelName);
+          case LLMType.OLLAMA:
+            return await initializeOllamaModel(modelName, options);
           case LLMType.OPENAI:
             return new ChatOpenAI({
               apiKey,
@@ -85816,6 +85772,42 @@ var require_llmFactory = __commonJS({
         }
       }
     };
+    async function initializeOllamaModel(modelName, options = {}) {
+      const baseUrl = options.baseUrl || "http://localhost:11434";
+      const numCtx = typeof options.numCtx === "number" ? options.numCtx : 4096;
+      try {
+        const pingResponse = await fetch2(baseUrl);
+        if (!pingResponse.ok) {
+          vscode2.window.showErrorMessage(`Ollama is not running on ${baseUrl}`);
+          return null;
+        }
+        const tagsRes = await fetch2(`${baseUrl}/api/tags`);
+        const tagsJson = await tagsRes.json();
+        const availableModels = (tagsJson.models || []).map((m) => m.name);
+        if (!availableModels.includes(modelName)) {
+          vscode2.window.showInformationMessage(`Pulling Ollama model: ${modelName}
+ It may require some time.`);
+          const pullRes = await fetch2(`${baseUrl}/api/pull`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: modelName })
+          });
+          if (!pullRes.ok) {
+            throw new Error("Error downloading Ollama model.");
+          }
+          vscode2.window.showInformationMessage(`Model "${modelName}" successfully downloaded.`);
+        }
+        return new ChatOllama({
+          baseUrl,
+          model: modelName,
+          numCtx,
+          temperature: 0
+        });
+      } catch (err) {
+        vscode2.window.showErrorMessage("Errore con Ollama: " + err.message);
+        return null;
+      }
+    }
     module2.exports = { LLMFactory };
   }
 });
@@ -85925,14 +85917,157 @@ Focus only on the correctness and quality of the description.`;
   }
 });
 
+// src/utils/logger.js
+var require_logger = __commonJS({
+  "src/utils/logger.js"(exports2, module2) {
+    var Logger = class {
+      constructor(outputChannel = null) {
+        this.outputChannel = outputChannel;
+        this.subsystemColors = {
+          main: "\x1B[34m",
+          model: "\x1B[36m",
+          retriever: "\x1B[32m",
+          agent: "\x1B[35m",
+          reset: "\x1B[0m"
+        };
+      }
+      setOutputChannel(outputChannel) {
+        this.outputChannel = outputChannel;
+      }
+      log(level, functionName, message) {
+        const formattedMessage = `[${(/* @__PURE__ */ new Date()).toISOString()}] [${level}] [${functionName.toUpperCase()}] ${message}`;
+        if (this.outputChannel && typeof this.outputChannel.appendLine === "function") {
+          this.outputChannel.appendLine(formattedMessage);
+        } else {
+          const color2 = this.subsystemColors[functionName] || this.subsystemColors.reset;
+          console.log(color2 + formattedMessage + this.subsystemColors.reset);
+        }
+      }
+      info(subsystemName, message) {
+        this.log("INFO", subsystemName, message);
+      }
+      warn(subsystemName, message) {
+        this.log("WARN", subsystemName, message);
+      }
+      error(subsystemName, message) {
+        this.log("ERROR", subsystemName, message);
+      }
+      success(subsystemName, message) {
+        this.log("SUCCESS", subsystemName, message);
+      }
+      debug(subsystemName, message) {
+        this.log("DEBUG", subsystemName, message);
+      }
+    };
+    var logger2 = new Logger();
+    module2.exports = { Logger, logger: logger2 };
+  }
+});
+
 // src/config/extensionConfig.js
 var require_extensionConfig = __commonJS({
   "src/config/extensionConfig.js"(exports2, module2) {
     var vscode2 = require("vscode");
+    var STORAGE_KEYS = {
+      CONFIG: "tarsConfiguration",
+      PROFILE: "userMind"
+    };
+    var DEFAULT_OLLAMA_URL = "http://localhost:11434";
+    var DEFAULT_NUM_CTX = 4096;
+    var LEGACY_TOM_KEY_MAP = {
+      "What is your programming experience level?": "experience",
+      "What is your current role?": "role",
+      "Why are you using this extension?": "purpose",
+      "How do you prefer to receive explanations?": "explanationStyle",
+      "Which languages do you mainly use?": "languages",
+      "What is your main goal with this extension?": "goal",
+      "What tone do you prefer from the assistant?": "tone"
+    };
     function isStubMode() {
       return vscode2.workspace.getConfiguration("tars").get("stubMode", false) === true;
     }
-    module2.exports = { isStubMode };
+    function normalizeConfig(raw) {
+      if (!raw || typeof raw !== "object") {
+        return null;
+      }
+      const provider = raw.provider || (raw.llmType === "ollama" ? "ollama" : "openai");
+      return {
+        schemaVersion: 1,
+        provider,
+        llmType: provider,
+        // retrocompatibilità con eventuali letture legacy
+        llmName: raw.llmName ?? null,
+        baseUrl: raw.baseUrl || DEFAULT_OLLAMA_URL,
+        numCtx: typeof raw.numCtx === "number" ? raw.numCtx : DEFAULT_NUM_CTX,
+        apiKey: raw.apiKey ?? null
+      };
+    }
+    function normalizeUserMind(raw) {
+      if (!raw || typeof raw !== "object" || Object.keys(raw).length === 0) {
+        return null;
+      }
+      if (raw.schemaVersion === 1) {
+        const languages = Array.isArray(raw.languages) ? raw.languages : typeof raw.languages === "string" && raw.languages ? [raw.languages] : [];
+        return {
+          schemaVersion: 1,
+          experience: raw.experience || null,
+          role: raw.role || null,
+          purpose: raw.purpose || null,
+          explanationStyle: raw.explanationStyle || null,
+          languages,
+          goal: raw.goal || null,
+          tone: raw.tone || null
+        };
+      }
+      const migrated = {
+        schemaVersion: 1,
+        experience: null,
+        role: null,
+        purpose: null,
+        explanationStyle: null,
+        languages: [],
+        goal: null,
+        tone: null
+      };
+      let matched = false;
+      for (const [legacyKey, stableKey] of Object.entries(LEGACY_TOM_KEY_MAP)) {
+        if (raw[legacyKey] !== void 0 && raw[legacyKey] !== null && raw[legacyKey] !== "") {
+          matched = true;
+          if (stableKey === "languages") {
+            migrated.languages = Array.isArray(raw[legacyKey]) ? raw[legacyKey] : [raw[legacyKey]];
+          } else {
+            migrated[stableKey] = raw[legacyKey];
+          }
+        }
+      }
+      return matched ? migrated : null;
+    }
+    function formatUserProfile(rawUserMind) {
+      const profile = normalizeUserMind(rawUserMind);
+      if (!profile) {
+        return "No user profile configured.";
+      }
+      const languagesText = profile.languages.length > 0 ? profile.languages.join(", ") : "N/A";
+      return [
+        `- Programming experience: ${profile.experience || "N/A"}`,
+        `- Role: ${profile.role || "N/A"}`,
+        `- Using extension for: ${profile.purpose || "N/A"}`,
+        `- Preferred explanation style: ${profile.explanationStyle || "N/A"}`,
+        `- Main language: ${languagesText}`,
+        `- Main goal: ${profile.goal || "N/A"}`,
+        `- Preferred tone: ${profile.tone || "N/A"}`
+      ].join("\n");
+    }
+    module2.exports = {
+      STORAGE_KEYS,
+      DEFAULT_OLLAMA_URL,
+      DEFAULT_NUM_CTX,
+      LEGACY_TOM_KEY_MAP,
+      isStubMode,
+      normalizeConfig,
+      normalizeUserMind,
+      formatUserProfile
+    };
   }
 });
 
@@ -86009,17 +86144,15 @@ var require_stubChatModel = __commonJS({
 // src/agent/agent.js
 var require_agent2 = __commonJS({
   "src/agent/agent.js"(exports2, module2) {
-    var { END, START } = require_langgraph();
-    var { StateGraph } = require_langgraph();
+    var { END, START, StateGraph } = require_langgraph();
     var { ChatPromptTemplate } = require_prompts3();
     var { LLMFactory } = require_llmFactory();
     var { PLANNING_SYSTEM_PROMPT, CRITIQUE_SYSTEM_PROMPT } = require_agentUtils();
-    var { doubleBraces, cleanLLMAnswer, formatTemplate, extractUsedConstructs } = require_agentUtils();
-    var { agentState } = require_agentState();
-    var { logger } = require_logger();
+    var { doubleBraces, cleanLLMAnswer, extractUsedConstructs } = require_agentUtils();
+    var { agentState, LLMType } = require_agentState();
+    var { logger: logger2 } = require_logger();
     var vscode2 = require("vscode");
     var { z } = require_cjs();
-    var { ChatOpenAI } = require_OpenAI();
     var { isStubMode } = require_extensionConfig();
     var { createStubPlannerModel } = require_stubChatModel();
     async function planner(state) {
@@ -86031,52 +86164,52 @@ var require_agent2 = __commonJS({
           })
         ).describe("A list of code snippets with their descriptions")
       }).describe("An object containing a list of results");
-      let llm = isStubMode() ? createStubPlannerModel(state) : new ChatOpenAI({
-        apiKey: state["llmAPI"],
-        model: state["modelName"],
-        temperature: 0,
-        maxTokens: 1e4,
-        maxRetries: 5
-      }).withStructuredOutput(schema, {
-        strict: true
-      });
+      let llm;
+      if (isStubMode()) {
+        llm = createStubPlannerModel(state);
+      } else {
+        const providerType = state["llmType"] || LLMType.OPENAI;
+        const baseModel = await LLMFactory.createLLM(
+          providerType,
+          state["modelName"],
+          state["llmAPI"],
+          { baseUrl: state["baseUrl"], numCtx: state["numCtx"] }
+        );
+        if (!baseModel) {
+          throw new Error("Unable to initialize LLM model.");
+        }
+        llm = baseModel.withStructuredOutput(schema, {
+          strict: true
+        });
+      }
       const importedConstructsCode = extractUsedConstructs(state["inputCode"], state["importedConstructs"]);
-      logger.warn("agent", state["inputCode"]);
+      logger2.warn("agent", state["inputCode"]);
+      let prompt;
       if (state["syntaxCheckMessage"] === void 0) {
         let userInput = `
-            ## User mental state: 
+            ## User mental state:
             ${state["userProfile"]}
 
-            ## Imported Code: 
+            ## Imported Code:
             ${doubleBraces(importedConstructsCode)}
 
-            ## Source code That you will describe: 
+            ## Source code That you will describe:
             ${doubleBraces(state["inputCode"])}`;
-        console.log(`DOCUMENTAZIONE = ${state["documentationContext"]}`);
         if (state["documentationContext"]) {
           userInput += `
-            ## Documentation Context: 
+            ## Documentation Context:
             ${doubleBraces(state["documentationContext"])}`;
         }
-        var prompt = ChatPromptTemplate.fromMessages([
-          [
-            "system",
-            PLANNING_SYSTEM_PROMPT
-          ],
-          [
-            "user",
-            userInput
-          ]
+        prompt = ChatPromptTemplate.fromMessages([
+          ["system", PLANNING_SYSTEM_PROMPT],
+          ["user", userInput]
         ]);
         state["currentAttemptNumber"] = 0;
       } else if (state["critique"] !== "OK") {
-        logger.warn("agent", "critique found.");
-        logger.warn("agent", `${state["critique"]}`);
-        var prompt = ChatPromptTemplate.fromMessages([
-          [
-            "system",
-            PLANNING_SYSTEM_PROMPT
-          ],
+        logger2.warn("agent", "critique found.");
+        logger2.warn("agent", `${state["critique"]}`);
+        prompt = ChatPromptTemplate.fromMessages([
+          ["system", PLANNING_SYSTEM_PROMPT],
           [
             "user",
             doubleBraces("DO NOT ADD ```json in the response. This is the source code: " + state["inputCode"] + " This is your older answer: " + state["outputString"] + " this is my critique for you: " + state["critique"])
@@ -86092,15 +86225,13 @@ var require_agent2 = __commonJS({
         vscode2.window.showErrorMessage(`Error during Agent execution: ${error} `);
         throw new Error(error.message);
       }
-      let responseString = response;
-      const list = response.results ?? [];
+      const list = response?.results ?? [];
       const jsonList = list.map((item) => ({
         text: (item.text ?? "").trimStart(),
         description: item.description ?? ""
       }));
       const newResponseString = JSON.stringify(jsonList, null, 2);
-      console.log(newResponseString);
-      if (!responseString) {
+      if (!response) {
         return { inputCode: state["inputCode"] };
       }
       return {
@@ -86120,13 +86251,13 @@ var require_agent2 = __commonJS({
             }
           });
         } else {
-          logger.warn("agent", "Expected a list of JSON objects, got a single object.");
+          logger2.warn("agent", "Expected a list of JSON objects, got a single object.");
           if (typeof parsed["text"] === "string") {
             parsed["text"] = parsed["text"].trimStart();
           }
         }
       } catch (err) {
-        logger.error("agent", `JSON was not correct - error: ${err}`);
+        logger2.error("agent", `JSON was not correct - error: ${err}`);
         return {
           syntaxCheckMessage: `The following string does not represent a correct JSON, please correct it. ${state["outputString"]}`
         };
@@ -86136,8 +86267,44 @@ var require_agent2 = __commonJS({
         outputStructure: parsed
       };
     }
+    async function critiqueNode(state) {
+      let llm = await LLMFactory.createLLM(state["llmType"], state["modelName"], state["llmAPI"]);
+      const prompt = ChatPromptTemplate.fromMessages([
+        ["system", CRITIQUE_SYSTEM_PROMPT],
+        [
+          "user",
+          doubleBraces("Respond only with OK or NOT OK. This is the structure: \n" + doubleBraces(JSON.stringify(state["outputStructure"])))
+        ]
+      ]);
+      const chain = prompt.pipe(llm);
+      let response = await chain.invoke();
+      let critiqueResponseString = cleanLLMAnswer(response["content"]);
+      if (!critiqueResponseString) {
+        return { inputCode: state["inputCode"] };
+      }
+      return { critique: critiqueResponseString };
+    }
+    async function isCritiqueOK(state) {
+      if (state["critique"] === "OK" || state["critique"] === "\nOK") {
+        return END;
+      }
+      if (state["currentAttemptNumber"] > state["maxAttempts"]) {
+        return END;
+      }
+      return "plannerNode";
+    }
+    async function isSyntaxOK(state) {
+      if (state["syntaxCheckMessage"] === "OK") {
+        return END;
+      }
+      if (state["currentAttemptNumber"] > state["maxAttempts"]) {
+        vscode2.window.showInformationMessage(`Can not provide explanations for ${state["inputCode"].slice(0, 30)}`);
+        return END;
+      }
+      return "plannerNode";
+    }
     var agent = new StateGraph(agentState).addNode("plannerNode", planner).addNode("syntaxCheck", syntaxCheckNode).addEdge(START, "plannerNode").addEdge("plannerNode", "syntaxCheck");
-    module2.exports = { agent };
+    module2.exports = { agent, critiqueNode, isCritiqueOK, isSyntaxOK };
   }
 });
 
@@ -86145,11 +86312,11 @@ var require_agent2 = __commonJS({
 var require_constructsRetriever = __commonJS({
   "src/utils/constructsRetriever.js"(exports2, module2) {
     var vscode2 = require("vscode");
-    var { logger } = require_logger();
+    var { logger: logger2 } = require_logger();
     var path = require("path");
     async function findConstructs(document2) {
       if (!document2) {
-        logger.error("retriever", "Document is null");
+        logger2.error("retriever", "Document is null");
         return null;
       }
       try {
@@ -86158,7 +86325,7 @@ var require_constructsRetriever = __commonJS({
           document2.uri
         );
         if (!Array.isArray(symbols) || symbols.length === 0) {
-          logger.error("retriever", "no symbols found");
+          logger2.error("retriever", "no symbols found");
           return [];
         }
         let enrichedSymbols = [];
@@ -86209,7 +86376,7 @@ var require_constructsRetriever = __commonJS({
           };
         });
         if (constructs.length === 0) {
-          logger.error("retriever", "constructs is empty");
+          logger2.error("retriever", "constructs is empty");
         }
         if (document2.languageId === "python") {
           const mainBlock = extractPythonMainBlock(document2);
@@ -86235,7 +86402,7 @@ var require_constructsRetriever = __commonJS({
         }
         return constructs;
       } catch (error) {
-        logger.error("retriever", error.toString());
+        logger2.error("retriever", error.toString());
       }
     }
     function extractPythonMainBlock(document2) {
@@ -86295,7 +86462,7 @@ var require_constructsRetriever = __commonJS({
                 const functions = extractAllFunctionsFromClass(symbol);
                 console.log(`ALL FUNCTIONS FOUND: ${functions}`);
                 if (!Array.isArray(functions)) {
-                  logger.warn("FUNCTIONS IS NOT ARRAY");
+                  logger2.warn("FUNCTIONS IS NOT ARRAY");
                   return;
                 }
                 for (const func of functions) {
@@ -86397,52 +86564,83 @@ var require_constructsRetriever = __commonJS({
   }
 });
 
-// src/utils/cache.js
-var require_cache = __commonJS({
-  "src/utils/cache.js"(exports2, module2) {
+// src/services/cacheService.js
+var require_cacheService = __commonJS({
+  "src/services/cacheService.js"(exports2, module2) {
     var fs = require("fs");
     var path = require("path");
     var crypto5 = require("crypto");
-    var CACHE_PATH = path.join(__dirname, "explanationCache.json");
-    var explanationCache = /* @__PURE__ */ new Map();
-    function getHash(text) {
-      return crypto5.createHash("sha256").update(text).digest("hex");
-    }
-    function loadCacheFromDisk() {
-      if (fs.existsSync(CACHE_PATH)) {
-        try {
-          const raw = JSON.parse(fs.readFileSync(CACHE_PATH, "utf-8"));
-          for (const key in raw) {
-            explanationCache.set(key, raw[key]);
+    var CacheService = class _CacheService {
+      /**
+       * @param {string} [storageDir] Directory in cui salvare explanationCache.json
+       */
+      constructor(storageDir) {
+        this.storageDir = storageDir || __dirname;
+        this.cachePath = path.join(this.storageDir, "explanationCache.json");
+        this.cache = /* @__PURE__ */ new Map();
+        this.loadFromDisk();
+      }
+      static buildKey({ sourceCode, userProfile, provider, llmName, stubMode }) {
+        const modelScope = stubMode ? "stub" : `${provider || "unknown"}:${llmName || "unknown"}`;
+        return `${modelScope}::${sourceCode}::${userProfile || ""}`;
+      }
+      static hashKey(rawKey) {
+        return crypto5.createHash("sha256").update(rawKey).digest("hex");
+      }
+      loadFromDisk() {
+        this.cache.clear();
+        if (fs.existsSync(this.cachePath)) {
+          try {
+            const raw = JSON.parse(fs.readFileSync(this.cachePath, "utf-8"));
+            for (const key of Object.keys(raw)) {
+              this.cache.set(key, raw[key]);
+            }
+            console.log("[Cache] Loaded from disk.");
+          } catch {
+            console.warn("[Cache] Failed to parse cache file. Starting with empty cache.");
           }
-          console.log("[Cache] Loaded from disk.");
-        } catch (err) {
-          console.warn("[Cache] Failed to parse cache file. Starting with empty cache.");
         }
       }
-    }
-    function saveCacheToDisk() {
-      const obj = Object.fromEntries(explanationCache);
-      fs.writeFileSync(CACHE_PATH, JSON.stringify(obj, null, 2), "utf-8");
-      console.log("[Cache] Saved to disk.");
-    }
-    function getCachedExplanation(sourceCode) {
-      const key = getHash(sourceCode);
-      const element = explanationCache.get(key);
-      if (element) {
-        console.log(`Reading from cache: ${JSON.stringify(element, null, 2)}`);
+      saveToDisk() {
+        if (!fs.existsSync(this.storageDir) && typeof fs.mkdirSync === "function") {
+          fs.mkdirSync(this.storageDir, { recursive: true });
+        }
+        const obj = Object.fromEntries(this.cache);
+        fs.writeFileSync(this.cachePath, JSON.stringify(obj, null, 2), "utf-8");
+        console.log("[Cache] Saved to disk.");
       }
-      return element;
+      get(rawKey) {
+        const key = _CacheService.hashKey(rawKey);
+        const element = this.cache.get(key);
+        if (element) {
+          console.log(`Reading from cache: ${JSON.stringify(element, null, 2)}`);
+        }
+        return element;
+      }
+      set(rawKey, elementList) {
+        console.log("Saving in cache...");
+        const key = _CacheService.hashKey(rawKey);
+        this.cache.set(key, elementList);
+        this.saveToDisk();
+      }
+    };
+    module2.exports = { CacheService };
+  }
+});
+
+// src/utils/cache.js
+var require_cache = __commonJS({
+  "src/utils/cache.js"(exports2, module2) {
+    var { CacheService } = require_cacheService();
+    var defaultCacheService = new CacheService(__dirname);
+    function getCachedExplanation(rawKey) {
+      return defaultCacheService.get(rawKey);
     }
-    function storeExplanation(sourceCode, elementList) {
-      console.log("\xA3\xA3\xA3");
-      console.log("Saving in cache...");
-      const key = getHash(sourceCode);
-      explanationCache.set(key, elementList);
-      saveCacheToDisk();
+    function storeExplanation(rawKey, elementList) {
+      defaultCacheService.set(rawKey, elementList);
     }
-    loadCacheFromDisk();
     module2.exports = {
+      CacheService,
       getCachedExplanation,
       storeExplanation
     };
@@ -86493,56 +86691,7 @@ var require_extensionUtils = __commonJS({
           wordIndex++;
         }
       }
-      return lines.map((words2) => words2.join(" "));
-    }
-    function decorateExplanation(editor, document2, element, elementIndex, matchText) {
-      const matchIndices = findLooseMatchIndex(document2.getText(), matchText);
-      if (matchIndices.length === 0) {
-        console.warn("\u26A0\uFE0F Match not found for matchText:");
-        console.warn(matchText);
-        return [];
-      }
-      const explanation = element["description"];
-      const allDecorations = [];
-      for (const startIndex of matchIndices) {
-        if (decoratedIndexes.includes(startIndex)) {
-          continue;
-        }
-        const endIndex = startIndex + matchText.length;
-        const startPosition = document2.positionAt(startIndex);
-        const endPosition = document2.positionAt(endIndex);
-        const range = new vscode2.Range(startPosition, endPosition);
-        const startLine = range.start.line;
-        const endLine = range.end.line;
-        let explanationLines = distributeExplanationAcrossLines(explanation, endLine - startLine + 1);
-        while (explanationLines.length < endLine - startLine + 1) {
-          explanationLines.push(" ");
-        }
-        const maxLineLength = Math.max(
-          ...Array.from(
-            { length: endLine - startLine + 1 },
-            (_, i) => document2.lineAt(startLine + i).text.length
-          )
-        );
-        const borderColor = elementIndex % 2 === 0 ? "rgb(255, 255, 112)" : "rgba(128, 0, 255, 1)";
-        const decorations = explanationLines.slice(0, endLine - startLine + 1).map((text, i) => {
-          const line = startLine + i;
-          const actualLineLength = document2.lineAt(line).text.length;
-          const paddingSize = maxLineLength - actualLineLength + 1;
-          const padding = "\xA0".repeat(paddingSize);
-          const paddedText = padding + text;
-          const type = createDecorationType(paddedText, borderColor);
-          const lineRange = new vscode2.Range(
-            new vscode2.Position(line, actualLineLength),
-            new vscode2.Position(line, actualLineLength)
-          );
-          editor.setDecorations(type, [lineRange]);
-          return { type, range: lineRange };
-        });
-        allDecorations.push(...decorations);
-        decoratedIndexes.push(startIndex);
-      }
-      return allDecorations;
+      return lines.map((w) => w.join(" "));
     }
     function normalizeChar(c) {
       if (c === " " || c === "	" || c === "\n" || c === "\r") {
@@ -86580,19 +86729,188 @@ var require_extensionUtils = __commonJS({
       }
       return indices;
     }
-    var extensionState = {
-      decorations: [],
-      decorationsVisible: true
+    var DecorationManager = class {
+      constructor() {
+        this.decorations = [];
+        this.decorationsVisible = true;
+        this.decoratedIndexes = [];
+      }
+      clear(editor = vscode2.window.activeTextEditor) {
+        if (editor && this.decorations.length > 0) {
+          this.decorations.forEach(({ type }) => {
+            editor.setDecorations(type, []);
+            if (typeof type.dispose === "function") {
+              type.dispose();
+            }
+          });
+        }
+        this.decorations = [];
+        this.decoratedIndexes = [];
+        this.decorationsVisible = true;
+      }
+      toggle(editor = vscode2.window.activeTextEditor) {
+        if (!editor || this.decorations.length === 0) {
+          return;
+        }
+        if (this.decorationsVisible) {
+          this.decorations.forEach(({ type }) => {
+            editor.setDecorations(type, []);
+          });
+          this.decorationsVisible = false;
+        } else {
+          this.decorations.forEach(({ type, range }) => {
+            editor.setDecorations(type, [range]);
+          });
+          this.decorationsVisible = true;
+        }
+      }
+      decorateExplanation(editor, document2, element, elementIndex, matchText) {
+        const matchIndices = findLooseMatchIndex(document2.getText(), matchText);
+        if (matchIndices.length === 0) {
+          console.warn("\u26A0\uFE0F Match not found for matchText:");
+          console.warn(matchText);
+          return [];
+        }
+        const explanation = element["description"];
+        const allDecorations = [];
+        for (const startIndex of matchIndices) {
+          if (this.decoratedIndexes.includes(startIndex)) {
+            continue;
+          }
+          const endIndex = startIndex + matchText.length;
+          const startPosition = document2.positionAt(startIndex);
+          const endPosition = document2.positionAt(endIndex);
+          const range = new vscode2.Range(startPosition, endPosition);
+          const startLine = range.start.line;
+          const endLine = range.end.line;
+          const lineCount = endLine - startLine + 1;
+          const explanationLines = distributeExplanationAcrossLines(explanation, lineCount);
+          while (explanationLines.length < lineCount) {
+            explanationLines.push(" ");
+          }
+          const maxLineLength = getMaxLineLength(document2, startLine, endLine);
+          const borderColor = elementIndex % 2 === 0 ? "rgb(255, 255, 112)" : "rgba(128, 0, 255, 1)";
+          const decorations = explanationLines.slice(0, lineCount).map((text, i) => {
+            const line = startLine + i;
+            const actualLineLength = document2.lineAt(line).text.length;
+            const paddingSize = maxLineLength - actualLineLength + 1;
+            const padding = "\xA0".repeat(paddingSize);
+            const paddedText = padding + text;
+            const type = createDecorationType(paddedText, borderColor);
+            const lineRange = new vscode2.Range(
+              new vscode2.Position(line, actualLineLength),
+              new vscode2.Position(line, actualLineLength)
+            );
+            editor.setDecorations(type, [lineRange]);
+            return { type, range: lineRange };
+          });
+          allDecorations.push(...decorations);
+          this.decoratedIndexes.push(startIndex);
+        }
+        this.decorations.push(...allDecorations);
+        if (allDecorations.length > 0) {
+          this.decorationsVisible = true;
+        }
+        return allDecorations;
+      }
     };
-    var decoratedIndexes = [];
+    var defaultDecorationManager = new DecorationManager();
+    function decorateExplanation(editor, document2, element, elementIndex, matchText) {
+      return defaultDecorationManager.decorateExplanation(editor, document2, element, elementIndex, matchText);
+    }
     module2.exports = {
+      DecorationManager,
+      defaultDecorationManager,
       normalizeOutputStructure,
       getMaxLineLength,
       createDecorationType,
       decorateExplanation,
-      extensionState,
-      decoratedIndexes
+      extensionState: defaultDecorationManager,
+      decoratedIndexes: defaultDecorationManager.decoratedIndexes
     };
+  }
+});
+
+// src/services/profileService.js
+var require_profileService = __commonJS({
+  "src/services/profileService.js"(exports2, module2) {
+    var PROFILE_KEY = "userMind";
+    var LEGACY_KEY_MAP = {
+      "What is your programming experience level?": "experience",
+      "Which languages do you mainly use?": "languages",
+      "What type of explanations do you prefer?": "explanationStyle",
+      "What is your main goal when asking for an explanation?": "goal",
+      "What tone of voice do you prefer?": "tone"
+    };
+    var ProfileService = class {
+      constructor(context) {
+        this.context = context;
+      }
+      _migrate(raw) {
+        if (!raw || typeof raw !== "object") {
+          return null;
+        }
+        const migrated = {
+          schemaVersion: 1,
+          experience: null,
+          languages: [],
+          explanationStyle: null,
+          goal: null,
+          purpose: null,
+          role: null,
+          tone: null
+        };
+        for (const [key, value] of Object.entries(raw)) {
+          if (key === "schemaVersion") continue;
+          const mappedKey = LEGACY_KEY_MAP[key] || key;
+          migrated[mappedKey] = value;
+        }
+        if (typeof migrated.languages === "string") {
+          migrated.languages = migrated.languages.split(",").map((s) => s.trim()).filter(Boolean);
+        } else if (!Array.isArray(migrated.languages)) {
+          migrated.languages = [];
+        }
+        return migrated;
+      }
+      hasProfile() {
+        const raw = this.context.globalState.get(PROFILE_KEY);
+        return raw !== void 0 && raw !== null && typeof raw === "object";
+      }
+      getProfile() {
+        const raw = this.context.globalState.get(PROFILE_KEY);
+        if (!raw || typeof raw !== "object") {
+          return null;
+        }
+        return this._migrate(raw);
+      }
+      getFormattedProfile() {
+        const profile = this.getProfile();
+        if (!profile) return "";
+        const fields = [
+          ["experience", "Programming experience"],
+          ["role", "Role"],
+          ["purpose", "Purpose"],
+          ["languages", "Main language"],
+          ["explanationStyle", "Preferred explanation style"],
+          ["goal", "Goal"],
+          ["tone", "Preferred tone"]
+        ];
+        return fields.map(([key, label]) => {
+          const val = profile[key];
+          const formatted = Array.isArray(val) ? val.length > 0 ? val.join(", ") : "N/A" : val || "N/A";
+          return `- ${label}: ${formatted}`;
+        }).join("\n");
+      }
+      async saveProfile(payload = {}) {
+        const normalized = this._migrate(payload);
+        await this.context.globalState.update(PROFILE_KEY, normalized);
+        return normalized;
+      }
+      async resetProfile() {
+        await this.context.globalState.update(PROFILE_KEY, void 0);
+      }
+    };
+    module2.exports = { ProfileService, PROFILE_KEY };
   }
 });
 
@@ -86600,13 +86918,12 @@ var require_extensionUtils = __commonJS({
 var require_tomCommand = __commonJS({
   "src/commands/tomCommand.js"(exports2, module2) {
     var vscode2 = require("vscode");
+    var { ProfileService } = require_profileService();
     function runTomQuiz2(context) {
-      const ans = getSavedAnswers(context);
-      if (ans.length > 0) {
-        vscode2.window.showInformationMessage(
-          "User profile already configured."
-        );
-        return;
+      const profileService = new ProfileService(context);
+      if (profileService.hasProfile()) {
+        vscode2.window.showInformationMessage("User profile already configured.");
+        return Promise.resolve(profileService.getProfile());
       }
       const panel = vscode2.window.createWebviewPanel(
         "quizWebview",
@@ -86614,198 +86931,142 @@ var require_tomCommand = __commonJS({
         vscode2.ViewColumn.Beside,
         { enableScripts: true }
       );
-      panel.webview.html = getQuizHtml(panel.webview, context);
-      panel.webview.onDidReceiveMessage(
-        async (message) => {
-          if (message.type === "saveConfig") {
-            const answers = message.value;
-            for (const [question, answer] of Object.entries(answers)) {
-              await saveAnswer(context, answer, question);
-            }
-            vscode2.window.showInformationMessage(
-              "Configuration saved successfully!"
-            );
+      panel.webview.html = getQuizHtml();
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (value) => {
+          if (!settled) {
+            settled = true;
+            resolve(value);
           }
-        },
-        void 0,
-        context.subscriptions
-      );
+        };
+        panel.webview.onDidReceiveMessage(
+          async (message) => {
+            if (message.type === "saveConfig") {
+              const savedProfile = await profileService.saveProfile(message.value);
+              vscode2.window.showInformationMessage("Configuration saved successfully!");
+              finish(savedProfile);
+            }
+          },
+          void 0,
+          context.subscriptions
+        );
+        if (typeof panel.onDidDispose === "function") {
+          panel.onDidDispose(() => {
+            finish(void 0);
+          }, null, context.subscriptions);
+        }
+      });
     }
-    function getQuizHtml(webview, context) {
+    function getQuizHtml() {
       return `
-		<!DOCTYPE html>
-		<html lang="it">
-		<head>
-			<meta charset="UTF-8">
-			<meta name="viewport" content="width=device-width, initial-scale=1.0">
-			<title>Quiz VS Code</title>
+        <!DOCTYPE html>
+        <html lang="it">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Quiz VS Code</title>
+            <style>
+                body { font-family: Arial, sans-serif; padding: 20px; background-color: #1e1e1e; color: white; }
+                h2 { color: #4fc3f7; margin-top: 30px; }
+                .button-group { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+                button { padding: 10px 15px; cursor: pointer; border: none; border-radius: 6px; background-color: #2d2d2d; color: white; }
+                button:hover, .selected { background-color: #007acc !important; }
+                .save-btn { margin-top: 30px; padding: 12px 18px; background-color: #007acc; border-radius: 8px; font-weight: bold; }
+            </style>
+        </head>
+        <body>
+            <h2>What is your programming experience level?</h2>
+            <div class="button-group">
+                <button onclick="selectAnswer(this, 'experience', 'Beginner')">Beginner</button>
+                <button onclick="selectAnswer(this, 'experience', 'Intermediate')">Intermediate</button>
+                <button onclick="selectAnswer(this, 'experience', 'Expert')">Expert</button>
+                <button onclick="selectAnswer(this, 'experience', 'Mentor/Professional')">Mentor/Professional</button>
+            </div>
 
-			<style>
-				body {
-					font-family: Arial, sans-serif;
-					padding: 20px;
-					background-color: #1e1e1e;
-					color: white;
-				}
+            <h2>What is your current role?</h2>
+            <div class="button-group">
+                <button onclick="selectAnswer(this, 'role', 'Student')">Student</button>
+                <button onclick="selectAnswer(this, 'role', 'Junior Developer')">Junior Developer</button>
+                <button onclick="selectAnswer(this, 'role', 'Senior Developer')">Senior Developer</button>
+                <button onclick="selectAnswer(this, 'role', 'Researcher')">Researcher</button>
+            </div>
 
-				h2 {
-					color: #4fc3f7;
-					margin-top: 30px;
-				}
+            <h2>Why are you using this extension?</h2>
+            <div class="button-group">
+                <button onclick="selectAnswer(this, 'purpose', 'To learn a language')">To learn a language</button>
+                <button onclick="selectAnswer(this, 'purpose', 'To boost productivity')">To boost productivity</button>
+                <button onclick="selectAnswer(this, 'purpose', 'To prepare for an exam or interview')">To prepare for an exam or interview</button>
+                <button onclick="selectAnswer(this, 'purpose', 'To write cleaner code')">To write cleaner code</button>
+            </div>
 
-				.button-group {
-					display: flex;
-					flex-wrap: wrap;
-					gap: 10px;
-					margin-top: 10px;
-				}
+            <h2>How do you prefer to receive explanations?</h2>
+            <div class="button-group">
+                <button onclick="selectAnswer(this, 'explanationStyle', 'Short and direct')">Short and direct</button>
+                <button onclick="selectAnswer(this, 'explanationStyle', 'Detailed and technical')">Detailed and technical</button>
+            </div>
 
-				button {
-					padding: 10px 15px;
-					cursor: pointer;
-					border: none;
-					border-radius: 6px;
-					background-color: #2d2d2d;
-					color: white;
-				}
+            <h2>Which languages do you mainly use?</h2>
+            <div class="button-group">
+                <button onclick="selectAnswer(this, 'languages', 'JavaScript')">JavaScript</button>
+                <button onclick="selectAnswer(this, 'languages', 'Python')">Python</button>
+                <button onclick="selectAnswer(this, 'languages', 'TypeScript')">TypeScript</button>
+                <button onclick="selectAnswer(this, 'languages', 'C++')">C++</button>
+                <button onclick="selectAnswer(this, 'languages', 'Java')">Java</button>
+                <button onclick="selectAnswer(this, 'languages', 'Other')">Other</button>
+            </div>
 
-				button:hover {
-					background-color: #007acc;
-				}
+            <h2>What is your main goal with this extension?</h2>
+            <div class="button-group">
+                <button onclick="selectAnswer(this, 'goal', 'Learning new things')">Learning new things</button>
+                <button onclick="selectAnswer(this, 'goal', 'Saving time')">Saving time</button>
+                <button onclick="selectAnswer(this, 'goal', 'Better understanding my code')">Better understanding my code</button>
+                <button onclick="selectAnswer(this, 'goal', 'Getting real-time development help')">Getting real-time development help</button>
+            </div>
 
-				.selected {
-					background-color: #007acc !important;
-				}
+            <h2>What tone do you prefer from the assistant?</h2>
+            <div class="button-group">
+                <button onclick="selectAnswer(this, 'tone', 'Friendly')">Friendly</button>
+                <button onclick="selectAnswer(this, 'tone', 'Professional')">Professional</button>
+                <button onclick="selectAnswer(this, 'tone', 'Neutral')">Neutral</button>
+            </div>
 
-				.save-btn {
-					margin-top: 30px;
-					padding: 12px 18px;
-					background-color: #007acc;
-					border-radius: 8px;
-					font-weight: bold;
-				}
-			</style>
-		</head>
+            <div>
+                <button class="save-btn" onclick="saveConfig()">Save configuration</button>
+            </div>
 
-		<body>
-
-			<h2>What is your programming experience level?</h2>
-			<div class="button-group">
-				<button onclick="selectAnswer(this, 'What is your programming experience level?', 'Beginner')">Beginner</button>
-				<button onclick="selectAnswer(this, 'What is your programming experience level?', 'Intermediate')">Intermediate</button>
-				<button onclick="selectAnswer(this, 'What is your programming experience level?', 'Expert')">Expert</button>
-				<button onclick="selectAnswer(this, 'What is your programming experience level?', 'Mentor/Professional')">Mentor/Professional</button>
-			</div>
-
-			<h2>What is your current role?</h2>
-			<div class="button-group">
-				<button onclick="selectAnswer(this, 'What is your current role?', 'Student')">Student</button>
-				<button onclick="selectAnswer(this, 'What is your current role?', 'Junior Developer')">Junior Developer</button>
-				<button onclick="selectAnswer(this, 'What is your current role?', 'Senior Developer')">Senior Developer</button>
-				<button onclick="selectAnswer(this, 'What is your current role?', 'Researcher')">Researcher</button>
-			</div>
-
-			<h2>Why are you using this extension?</h2>
-			<div class="button-group">
-				<button onclick="selectAnswer(this, 'Why are you using this extension?', 'To learn a language')">To learn a language</button>
-				<button onclick="selectAnswer(this, 'Why are you using this extension?', 'To boost productivity')">To boost productivity</button>
-				<button onclick="selectAnswer(this, 'Why are you using this extension?', 'To prepare for an exam or interview')">To prepare for an exam or interview</button>
-				<button onclick="selectAnswer(this, 'Why are you using this extension?', 'To write cleaner code')">To write cleaner code</button>
-			</div>
-
-			<h2>How do you prefer to receive explanations?</h2>
-			<div class="button-group">
-				<button onclick="selectAnswer(this, 'How do you prefer to receive explanations?', 'Short and direct')">Short and direct</button>
-				<button onclick="selectAnswer(this, 'How do you prefer to receive explanations?', 'Detailed and technical')">Detailed and technical</button>
-			</div>
-
-			<h2>Which languages do you mainly use?</h2>
-			<div class="button-group">
-				<button onclick="selectAnswer(this, 'Which languages do you mainly use?', 'JavaScript')">JavaScript</button>
-				<button onclick="selectAnswer(this, 'Which languages do you mainly use?', 'Python')">Python</button>
-				<button onclick="selectAnswer(this, 'Which languages do you mainly use?', 'TypeScript')">TypeScript</button>
-				<button onclick="selectAnswer(this, 'Which languages do you mainly use?', 'C++')">C++</button>
-				<button onclick="selectAnswer(this, 'Which languages do you mainly use?', 'Java')">Java</button>
-				<button onclick="selectAnswer(this, 'Which languages do you mainly use?', 'Other')">Other</button>
-			</div>
-
-			<h2>What is your main goal with this extension?</h2>
-			<div class="button-group">
-				<button onclick="selectAnswer(this, 'What is your main goal with this extension?', 'Learning new things')">Learning new things</button>
-				<button onclick="selectAnswer(this, 'What is your main goal with this extension?', 'Saving time')">Saving time</button>
-				<button onclick="selectAnswer(this, 'What is your main goal with this extension?', 'Better understanding my code')">Better understanding my code</button>
-				<button onclick="selectAnswer(this, 'What is your main goal with this extension?', 'Getting real-time development help')">Getting real-time development help</button>
-			</div>
-
-			<h2>What tone do you prefer from the assistant?</h2>
-			<div class="button-group">
-				<button onclick="selectAnswer(this, 'What tone do you prefer from the assistant?', 'Friendly')">Friendly</button>
-				<button onclick="selectAnswer(this, 'What tone do you prefer from the assistant?', 'Professional')">Professional</button>
-				<button onclick="selectAnswer(this, 'What tone do you prefer from the assistant?', 'Neutral')">Neutral</button>
-			</div>
-
-			<div>
-				<button class="save-btn" onclick="saveConfig()">
-					Save configuration
-				</button>
-			</div>
-
-			<script>
-				const vscode = acquireVsCodeApi();
-				const answers = {};
-
-				function selectAnswer(button, question, answer) {
-
-					const parent = button.parentElement;
-
-					Array.from(parent.children).forEach(btn => {
-						btn.classList.remove("selected");
-					});
-
-					button.classList.add("selected");
-
-					answers[question] = answer;
-				}
-
-				function saveConfig() {
-					vscode.postMessage({
-						type: "saveConfig",
-						value: answers
-					});
-				}
-			</script>
-
-		</body>
-		</html>
-	`;
-    }
-    async function saveAnswer(context, answer, question) {
-      let savedAnswers = context.globalState.get("userMind") || {};
-      savedAnswers[question] = answer;
-      await context.globalState.update("userMind", savedAnswers);
+            <script>
+                const vscode = acquireVsCodeApi();
+                const answers = {};
+                function selectAnswer(button, key, answer) {
+                    const parent = button.parentElement;
+                    Array.from(parent.children).forEach(btn => btn.classList.remove("selected"));
+                    button.classList.add("selected");
+                    answers[key] = answer;
+                }
+                function saveConfig() {
+                    vscode.postMessage({ type: "saveConfig", value: answers });
+                }
+            </script>
+        </body>
+        </html>
+    `;
     }
     function getSavedAnswers(context) {
-      return context.globalState.get("userMind") || {};
+      const profileService = new ProfileService(context);
+      return profileService.getProfile() || {};
     }
-    function flushUserMind2(context) {
-      context.globalState.update("userMind", {});
+    async function flushUserMind2(context) {
+      const profileService = new ProfileService(context);
+      await profileService.resetProfile();
     }
     function showUserMentalState2(context) {
-      let userMind = context.globalState.get("userMind");
-      if (!userMind || Object.keys(userMind).length === 0) {
+      const profileService = new ProfileService(context);
+      if (!profileService.hasProfile()) {
         vscode2.window.showInformationMessage("No user profile found.");
         return;
       }
-      const userMindString = [
-        `- Programming experience: ${userMind["What is your programming experience level?"] || "N/A"}`,
-        `- Role: ${userMind["What is your current role?"] || "N/A"}`,
-        `- Using extension for: ${userMind["Why are you using this extension?"] || "N/A"}`,
-        `- Preferred explanation style: ${userMind["How do you prefer to receive explanations?"] || "N/A"}`,
-        `- Main language: ${userMind["Which languages do you mainly use?"] || "N/A"}`,
-        `- Main goal: ${userMind["What is your main goal with this extension?"] || "N/A"}`,
-        `- Preferred tone: ${userMind["What tone do you prefer from the assistant?"] || "N/A"}`
-      ].join("\n");
-      vscode2.window.showInformationMessage(userMindString);
+      vscode2.window.showInformationMessage(profileService.getFormattedProfile());
     }
     module2.exports = {
       runTomQuiz: runTomQuiz2,
@@ -86816,34 +87077,120 @@ var require_tomCommand = __commonJS({
   }
 });
 
+// src/services/configService.js
+var require_configService = __commonJS({
+  "src/services/configService.js"(exports2, module2) {
+    var CONFIG_KEY = "tarsConfiguration";
+    var DEFAULT_BASE_URL = "http://localhost:11434";
+    var DEFAULT_NUM_CTX = 4096;
+    var ConfigService = class {
+      constructor(context) {
+        this.context = context;
+      }
+      _extractPayload(payload = {}) {
+        if (Array.isArray(payload.answers)) {
+          const byQuestion = {};
+          for (const item of payload.answers) {
+            if (item && item.question) {
+              byQuestion[item.question] = item.answer ?? null;
+            }
+          }
+          return {
+            provider: byQuestion["Provider"] || byQuestion["LLM Type"] || payload.provider || payload.llmType || "openai",
+            llmType: byQuestion["LLM Type"] || byQuestion["Provider"] || payload.llmType || payload.provider,
+            llmName: byQuestion["LLM"] ?? payload.llmName ?? null,
+            baseUrl: byQuestion["Base URL"] || payload.baseUrl || DEFAULT_BASE_URL,
+            numCtx: byQuestion["Context Window"] ?? payload.numCtx ?? DEFAULT_NUM_CTX,
+            apiKey: byQuestion["OpenAI API Key"] ?? payload.apiKey ?? null
+          };
+        }
+        return payload;
+      }
+      getConfig() {
+        const raw = this.context.globalState.get(CONFIG_KEY);
+        if (!raw || typeof raw !== "object" || Object.keys(raw).length === 0) {
+          return null;
+        }
+        const provider = raw.provider || raw.llmType || "openai";
+        return {
+          schemaVersion: raw.schemaVersion || 1,
+          provider,
+          llmType: raw.llmType || provider,
+          llmName: raw.llmName ?? null,
+          baseUrl: raw.baseUrl || DEFAULT_BASE_URL,
+          numCtx: Number.isFinite(Number(raw.numCtx)) ? Number(raw.numCtx) : DEFAULT_NUM_CTX,
+          apiKey: raw.apiKey ?? null
+        };
+      }
+      hasConfig() {
+        return this.getConfig() !== null;
+      }
+      async saveConfig(payload = {}) {
+        const data = this._extractPayload(payload);
+        const provider = data.provider || data.llmType || "openai";
+        const normalized = {
+          schemaVersion: 1,
+          provider,
+          llmType: data.llmType || provider,
+          llmName: data.llmName ?? null,
+          baseUrl: data.baseUrl || DEFAULT_BASE_URL,
+          numCtx: Number.isFinite(Number(data.numCtx)) ? Number(data.numCtx) : DEFAULT_NUM_CTX,
+          apiKey: data.apiKey ?? null
+        };
+        await this.context.globalState.update(CONFIG_KEY, normalized);
+        return normalized;
+      }
+      async clearConfig() {
+        await this.context.globalState.update(CONFIG_KEY, void 0);
+      }
+    };
+    module2.exports = { ConfigService, CONFIG_KEY, DEFAULT_BASE_URL, DEFAULT_NUM_CTX };
+  }
+});
+
 // src/commands/configureTarsCommand.js
 var require_configureTarsCommand = __commonJS({
   "src/commands/configureTarsCommand.js"(exports2, module2) {
     var vscode2 = require("vscode");
+    var { ConfigService } = require_configService();
+    var { logger: logger2 } = require_logger();
     function configureTars2(context) {
-      const panel = vscode2.window.createWebviewPanel(
-        "configuration",
-        "TARS Configuration",
-        vscode2.ViewColumn.One,
-        { enableScripts: true }
-      );
-      panel.webview.html = viewPanel();
-      panel.webview.onDidReceiveMessage(
-        async (message) => {
-          if (message.type === "modelConfig") {
-            const answers = message.value.answers;
-            const config = {
-              llmName: answers.find((x) => x.question === "LLM")?.answer || null,
-              llmType: "openai",
-              apiKey: answers.find((x) => x.question === "OpenAI API Key")?.answer || null
-            };
-            await context.globalState.update("tarsConfiguration", config);
-            vscode2.window.showInformationMessage("Configuration saved!");
+      const configService = new ConfigService(context);
+      return new Promise((resolve) => {
+        try {
+          const panel = vscode2.window.createWebviewPanel(
+            "configuration",
+            "TARS Configuration",
+            vscode2.ViewColumn.One,
+            { enableScripts: true }
+          );
+          panel.webview.html = viewPanel();
+          let settled = false;
+          const finish = (value) => {
+            if (!settled) {
+              settled = true;
+              resolve(value);
+            }
+          };
+          panel.webview.onDidReceiveMessage(async (message) => {
+            if (!message || message.type !== "modelConfig") {
+              return;
+            }
+            const saved = await configService.saveConfig(message.value || {});
+            vscode2.window.showInformationMessage("TARS configuration saved.");
+            if (typeof panel.dispose === "function") {
+              panel.dispose();
+            }
+            finish(saved);
+          });
+          if (typeof panel.onDidDispose === "function") {
+            panel.onDidDispose(() => finish(void 0));
           }
-        },
-        void 0,
-        context.subscriptions
-      );
+        } catch (err) {
+          logger2.error("main", `Failed to open TARS configuration panel: ${err.message}`);
+          resolve(void 0);
+        }
+      });
     }
     function viewPanel() {
       return `
@@ -86853,67 +87200,28 @@ var require_configureTarsCommand = __commonJS({
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Configurazione TARS</title>
-
         <style>
-            body {
-                font-family: sans-serif;
-                padding: 20px;
-                background-color: #1e1e1e;
-                color: #ffffff;
-            }
-
+            body { font-family: sans-serif; padding: 20px; background-color: #1e1e1e; color: #ffffff; }
             h2 { color: #4fc3f7; }
-
-            label {
-                display: block;
-                margin-top: 15px;
-                font-weight: bold;
-            }
-
-            input, select {
-                width: 100%;
-                padding: 10px;
-                margin-top: 5px;
-                box-sizing: border-box;
-                border-radius: 6px;
-                border: 1px solid #555;
-                background-color: #2d2d2d;
-                color: white;
-            }
-
-            button {
-                margin-top: 25px;
-                padding: 12px;
-                background-color: #007acc;
-                color: white;
-                border: none;
-                border-radius: 6px;
-                cursor: pointer;
-                width: 100%;
-            }
-
-            button:hover {
-                background-color: #005fa3;
-            }
-
-            .container {
-                max-width: 500px;
-                margin: auto;
-            }
-
-            .description {
-                font-size: 12px;
-                color: #bbbbbb;
-                margin-top: 5px;
-            }
+            label { display: block; margin-top: 15px; font-weight: bold; }
+            input, select { width: 100%; padding: 10px; margin-top: 5px; box-sizing: border-box; border-radius: 6px; border: 1px solid #555; background-color: #2d2d2d; color: white; }
+            button { margin-top: 25px; padding: 12px; background-color: #007acc; color: white; border: none; border-radius: 6px; cursor: pointer; width: 100%; }
+            button:hover { background-color: #005fa3; }
+            .container { max-width: 500px; margin: auto; }
+            .description { font-size: 12px; color: #bbbbbb; margin-top: 5px; }
         </style>
     </head>
-
     <body>
         <div class="container">
             <h2>TARS LLM Configuration</h2>
 
-            <label for="llmName">OpenAI Model</label>
+            <label for="provider">Provider</label>
+            <select id="provider">
+                <option value="openai">OpenAI (Cloud)</option>
+                <option value="ollama">Ollama (Local)</option>
+            </select>
+
+            <label for="llmName">Model Name</label>
             <select id="llmName">
                 <option value="gpt-4o">GPT-4o</option>
                 <option value="gpt-4.1">GPT-4.1</option>
@@ -86922,40 +87230,29 @@ var require_configureTarsCommand = __commonJS({
                 <option value="gpt-3.5-turbo">GPT-3.5 Turbo</option>
             </select>
 
-            <div class="description">
-                Select the OpenAI model to use inside TARS.
-            </div>
+            <label for="baseUrl">Ollama Base URL</label>
+            <input type="text" id="baseUrl" value="http://localhost:11434">
 
             <label for="apiKey">OpenAI API Key</label>
             <input type="password" id="apiKey" placeholder="sk-...">
-
-            <div class="description">
-                Your API key will be stored inside VSCode global state.
-            </div>
+            <div class="description">Your API key will be stored inside VSCode global state.</div>
 
             <button onclick="submitConfig()">Save configuration</button>
         </div>
-
         <script>
             const vscode = acquireVsCodeApi();
-
             function submitConfig() {
+                const provider = document.getElementById("provider").value;
                 const llmName = document.getElementById("llmName").value;
+                const baseUrl = document.getElementById("baseUrl").value;
                 const apiKey = document.getElementById("apiKey").value;
-
-                if (!apiKey || apiKey.trim() === "") {
+                if (provider === "openai" && (!apiKey || apiKey.trim() === "")) {
                     alert("Please insert your OpenAI API Key.");
                     return;
                 }
-
                 vscode.postMessage({
                     type: "modelConfig",
-                    value: {
-                        answers: [
-                            { question: "LLM", answer: llmName },
-                            { question: "OpenAI API Key", answer: apiKey }
-                        ]
-                    }
+                    value: { provider, llmName, baseUrl, apiKey }
                 });
             }
         </script>
@@ -86964,21 +87261,25 @@ var require_configureTarsCommand = __commonJS({
     `;
     }
     function getSavedConfig(context) {
-      return context.globalState.get("tarsConfiguration") || null;
+      const configService = new ConfigService(context);
+      return configService.getConfig();
     }
     async function flushConfiguration2(context) {
-      await context.globalState.update("tarsConfiguration", void 0);
+      const configService = new ConfigService(context);
+      await configService.clearConfig();
       vscode2.window.showInformationMessage("TARS configuration cleared");
     }
     function showConfig2(context) {
-      const config = context.globalState.get("tarsConfiguration");
+      const configService = new ConfigService(context);
+      const config = configService.getConfig();
       if (!config) {
         vscode2.window.showInformationMessage("No TARS configuration found");
         return;
       }
       const configString = [
         `- LLM: ${config.llmName ?? "not set"}`,
-        `- Type: ${config.llmType ?? "not set"}`,
+        `- Type: ${config.provider ?? "not set"}`,
+        `- Base URL: ${config.baseUrl ?? "not set"}`,
         `- OpenAI API: ${config.apiKey ? "******" : "not set"}`
       ].join("\n");
       console.log(configString);
@@ -86988,36 +87289,6 @@ var require_configureTarsCommand = __commonJS({
       flushConfiguration: flushConfiguration2,
       showConfig: showConfig2,
       getSavedConfig
-    };
-  }
-});
-
-// src/commands/toggleDecorationsCommand.js
-var require_toggleDecorationsCommand = __commonJS({
-  "src/commands/toggleDecorationsCommand.js"(exports2, module2) {
-    var vscode2 = require("vscode");
-    var {
-      extensionState
-    } = require_extensionUtils();
-    function toggleDecorations2(context) {
-      const editor = vscode2.window.activeTextEditor;
-      if (!editor || extensionState.decorations.length === 0) {
-        return;
-      }
-      if (extensionState.decorationsVisible) {
-        extensionState.decorations.forEach(({ type }) => {
-          editor.setDecorations(type, []);
-        });
-        extensionState.decorationsVisible = false;
-      } else {
-        extensionState.decorations.forEach(({ type, range }) => {
-          editor.setDecorations(type, [range]);
-        });
-        extensionState.decorationsVisible = true;
-      }
-    }
-    module2.exports = {
-      toggleDecorations: toggleDecorations2
     };
   }
 });
@@ -87379,61 +87650,132 @@ var require_vectorRetriever = __commonJS({
   }
 });
 
+// src/services/explanationService.js
+var require_explanationService = __commonJS({
+  "src/services/explanationService.js"(exports2, module2) {
+    var { LLMType } = require_agentState();
+    var { normalizeOutputStructure } = require_extensionUtils();
+    var { CacheService } = require_cacheService();
+    var ExplanationService = class {
+      /**
+       * @param {object} deps
+       * @param {object} deps.agentCompiled
+       * @param {Function} deps.retrieveFn
+       * @param {Function} deps.getCachedFn
+       * @param {Function} deps.storeCacheFn
+       */
+      constructor({ agentCompiled, retrieveFn, getCachedFn, storeCacheFn }) {
+        this.agentCompiled = agentCompiled;
+        this.retrieveFn = retrieveFn;
+        this.getCachedFn = getCachedFn;
+        this.storeCacheFn = storeCacheFn;
+      }
+      async explainConstruct({
+        construct,
+        config,
+        userProfile,
+        importedConstructs,
+        stubMode
+      }) {
+        const documentation = await this.retrieveFn(construct.name);
+        const contentString = Array.isArray(documentation) ? documentation.map((doc) => doc[0]?.pageContent || "").join("\n\n\n") : "";
+        const cacheKey = CacheService.buildKey({
+          sourceCode: construct.sourceCode,
+          userProfile,
+          provider: config.provider,
+          llmName: config.llmName,
+          stubMode
+        });
+        const cached = this.getCachedFn(cacheKey);
+        if (cached) {
+          return normalizeOutputStructure(cached);
+        }
+        let agentResponse;
+        try {
+          agentResponse = await this.agentCompiled.invoke({
+            modelName: config.llmName,
+            inputCode: construct.sourceCode,
+            llmType: config.provider === "openai" ? LLMType.OPENAI : LLMType.OLLAMA,
+            maxAttempts: 3,
+            userProfile,
+            llmAPI: config.apiKey,
+            baseUrl: config.baseUrl,
+            numCtx: config.numCtx,
+            importedConstructs,
+            documentationContext: contentString
+          });
+        } catch (error) {
+          console.error("Error during agent invocation:", error);
+          return [];
+        }
+        if (!agentResponse || !agentResponse.outputStructure) {
+          return [];
+        }
+        const outputList = normalizeOutputStructure(agentResponse.outputStructure);
+        this.storeCacheFn(cacheKey, outputList);
+        return outputList;
+      }
+    };
+    module2.exports = { ExplanationService };
+  }
+});
+
 // src/commands/explainCodeCommand.js
 var require_explainCodeCommand = __commonJS({
   "src/commands/explainCodeCommand.js"(exports2, module2) {
-    var { LLMType } = require_agentState();
     var vscode2 = require("vscode");
     var { agent } = require_agent2();
     var { findConstructs, extractImportedConstructs } = require_constructsRetriever();
     var { getCachedExplanation, storeExplanation } = require_cache();
-    var {
-      normalizeOutputStructure,
-      decorateExplanation,
-      extensionState
-    } = require_extensionUtils();
+    var { defaultDecorationManager } = require_extensionUtils();
     var { runTomQuiz: runTomQuiz2 } = require_tomCommand();
     var { configureTars: configureTars2 } = require_configureTarsCommand();
-    var { toggleDecorations: toggleDecorations2 } = require_toggleDecorationsCommand();
     var { retrieve: retrieve2 } = require_vectorRetriever();
-    var path = require("path");
     var { isStubMode } = require_extensionConfig();
+    var { ConfigService } = require_configService();
+    var { ProfileService } = require_profileService();
+    var { ExplanationService } = require_explanationService();
     async function explainCodeCommand2(context) {
       const editor = vscode2.window.activeTextEditor;
       if (!editor) return;
       const document2 = editor.document;
       const agentInstance = agent.compile();
-      extensionState.decorations = [];
-      toggleDecorations2(context);
+      defaultDecorationManager.clear(editor);
       const stubMode = isStubMode();
       if (stubMode) {
-        vscode2.window.showWarningMessage("TARS is running in STUB mode: explanations are generated by a stub, not by a real LLM.");
+        vscode2.window.showWarningMessage(
+          "TARS is running in STUB mode: explanations are generated by a stub, not by a real LLM."
+        );
       }
-      let config = context.globalState.get("tarsConfiguration");
+      const configService = new ConfigService(context);
+      let config = configService.getConfig();
       if (!config && stubMode) {
-        config = { llmName: "stub-model", llmType: "stub", apiKey: null };
+        config = {
+          schemaVersion: 1,
+          provider: "stub",
+          llmType: "stub",
+          llmName: "stub-model",
+          baseUrl: "http://localhost:11434",
+          numCtx: 4096,
+          apiKey: null
+        };
       }
       if (!config) {
         await configureTars2(context);
-        config = context.globalState.get("tarsConfiguration");
+        config = configService.getConfig();
+        if (!config) return;
       }
-      const llmName = config.llmName;
-      const llmType = config.llmType;
-      const llmAPI = config.apiKey;
-      let userMind = context.globalState.get("userMind");
-      if (!userMind) {
-        await runTomQuiz2(context);
-        userMind = context.globalState.get("userMind");
+      const profileService = new ProfileService(context);
+      if (!profileService.hasProfile()) {
+        if (stubMode) {
+          await profileService.saveProfile({ experience: "Intermediate", languages: [] });
+        } else {
+          await runTomQuiz2(context);
+          if (!profileService.hasProfile()) return;
+        }
       }
       const userMindString = `User profile:
-		- experience: ${userMind["What is your programming experience level?"] || "N/A"}
-		- role: ${userMind["What is your current role?"] || "N/A"}
-		- purpose: ${userMind["Why are you using this extension?"] || "N/A"}
-		- explanation style: ${userMind["How do you prefer to receive explanations?"] || "N/A"}
-		- languages: ${userMind["Which languages do you mainly use?"] || "N/A"}
-		- goal: ${userMind["What is your main goal with this extension?"] || "N/A"}
-		- tone: ${userMind["What tone do you prefer from the assistant?"] || "N/A"}
-		`.trim();
+${profileService.getFormattedProfile()}`;
       const selection = editor.selection;
       const hasSelection = selection && !selection.isEmpty;
       const constructs = await findConstructs(document2);
@@ -87454,62 +87796,44 @@ var require_explainCodeCommand = __commonJS({
         }];
       }
       const importedConstructs = await extractImportedConstructs(document2);
+      const explanationService = new ExplanationService({
+        agentCompiled: agentInstance,
+        retrieveFn: retrieve2,
+        getCachedFn: getCachedExplanation,
+        storeCacheFn: storeExplanation
+      });
       vscode2.window.showInformationMessage("Starting Agent...");
       let elementIndex = 0;
       for (const construct of targets) {
-        const documentation = await retrieve2(construct.name);
-        const contentString = documentation.map((doc) => doc[0].pageContent).join("\n\n\n");
-        console.log(`
-
- documentation = ${contentString}`);
-        const cacheKey = (stubMode ? "stub:" : "") + construct.sourceCode + userMindString;
-        const cached = getCachedExplanation(cacheKey);
-        let outputList;
-        if (cached) {
-          outputList = normalizeOutputStructure(cached);
-        } else {
-          let agentResponse;
-          try {
-            agentResponse = await agentInstance.invoke({
-              modelName: llmName,
-              inputCode: construct.sourceCode,
-              llmType: llmType === "api" ? LLMType.OPENAI : LLMType.OLLAMA,
-              maxAttempts: 3,
-              userProfile: userMindString,
-              llmAPI,
-              importedConstructs,
-              documentationContext: contentString
-            });
-          } catch (error) {
-            console.error("Error during agent invocation:", error);
-          }
-          outputList = normalizeOutputStructure(agentResponse["outputStructure"]);
-          storeExplanation(cacheKey, outputList);
-        }
+        const outputList = await explanationService.explainConstruct({
+          construct,
+          config,
+          userProfile: userMindString,
+          importedConstructs,
+          stubMode
+        });
         for (const element of outputList) {
           elementIndex += 1;
-          const matchText = element["text"];
+          const matchText = element.text;
           const rawText = document2.getText(construct.range).replace(/\s+/g, " ").trim();
           const matchClean = matchText.replace(/\s+/g, " ").trim();
           if (rawText.includes(matchClean)) {
-            if (element["description"] === "No exp") {
-              element["description"] = "   ";
+            if (element.description === "No exp") {
+              element.description = "   ";
             }
-            extensionState.decorations.push(...decorateExplanation(editor, document2, element, elementIndex, matchText));
-            extensionState.decorationsVisible = true;
+            defaultDecorationManager.decorateExplanation(
+              editor,
+              document2,
+              element,
+              elementIndex,
+              matchText
+            );
           } else {
             vscode2.window.showInformationMessage(
-              `\u274C No match found.
-Element text: ${element["text"]}
-Range: from line ${construct.range.start.line} to ${construct.range.end.line}
+              `No match found.
+Element text: ${element.text}
+Range: from line ${construct.range.start.line} to line ${construct.range.end.line}
 Text in document: ${document2.getText(construct.range)}`
-            );
-            console.log(
-              `--\u274C No match found:
-					\u2022 Element text    : ${element["text"]}
-					\u2022 Range           : from line ${construct.range.start.line} to ${construct.range.end.line}
-					\u2022 Text in document:
-  					${document2.getText(construct.range)}`
             );
           }
         }
@@ -87534,6 +87858,36 @@ var require_helpCommand = __commonJS({
     }
     module2.exports = {
       helpCommand: helpCommand2
+    };
+  }
+});
+
+// src/commands/toggleDecorationsCommand.js
+var require_toggleDecorationsCommand = __commonJS({
+  "src/commands/toggleDecorationsCommand.js"(exports2, module2) {
+    var vscode2 = require("vscode");
+    var {
+      extensionState
+    } = require_extensionUtils();
+    function toggleDecorations2(context) {
+      const editor = vscode2.window.activeTextEditor;
+      if (!editor || extensionState.decorations.length === 0) {
+        return;
+      }
+      if (extensionState.decorationsVisible) {
+        extensionState.decorations.forEach(({ type }) => {
+          editor.setDecorations(type, []);
+        });
+        extensionState.decorationsVisible = false;
+      } else {
+        extensionState.decorations.forEach(({ type, range }) => {
+          editor.setDecorations(type, [range]);
+        });
+        extensionState.decorationsVisible = true;
+      }
+    }
+    module2.exports = {
+      toggleDecorations: toggleDecorations2
     };
   }
 });
@@ -150923,7 +151277,13 @@ var { toggleDecorations } = require_toggleDecorationsCommand();
 var { indexProjectCommand } = require_indexProjectDocumentsCommand();
 var { retrieve } = require_vectorRetriever();
 var { flushDB } = require_vectorStore();
+var { logger } = require_logger();
 function activate(context) {
+  if (typeof vscode.window.createOutputChannel === "function") {
+    const channel = vscode.window.createOutputChannel("TARS");
+    logger.setOutputChannel(channel);
+    context.subscriptions.push(channel);
+  }
   const commands = [
     {
       name: "tars.explain-code",

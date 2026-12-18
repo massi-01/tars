@@ -2,12 +2,8 @@ const vscode = require('vscode');
 
 /**
  * Normalizes the output structure to always return an array.
- * If the input is already an array, it is returned as is.
- * If it's a single value, it is wrapped in an array.
- * If it's null or undefined, an empty array is returned.
- *
- * @param {*} outputStructure - The response output from the agent.
- * @returns {Array} - A normalized array of outputs.
+ * @param {*} outputStructure
+ * @returns {Array}
  */
 function normalizeOutputStructure(outputStructure) {
     if (Array.isArray(outputStructure))
@@ -17,14 +13,12 @@ function normalizeOutputStructure(outputStructure) {
     return [];
 }
 
-
 /**
  * Calculates the maximum line length within a given range of lines in the document.
- *
- * @param {vscode.TextDocument} document - The current VSCode document.
- * @param {number} startLine - Starting line number (inclusive).
- * @param {number} endLine - Ending line number (inclusive).
- * @returns {number} - The maximum number of characters found on a single line.
+ * @param {vscode.TextDocument} document
+ * @param {number} startLine
+ * @param {number} endLine
+ * @returns {number}
  */
 function getMaxLineLength(document, startLine, endLine) {
     let maxLength = 0;
@@ -36,17 +30,16 @@ function getMaxLineLength(document, startLine, endLine) {
 
 /**
  * Creates a VSCode decoration type to visually display explanations alongside code.
- *
- * @param {string} contentText - The text to display after the line.
- * @param {string} borderColor - The color of the left border of the decoration.
- * @returns {vscode.TextEditorDecorationType} - The configured decoration type.
+ * @param {string} contentText
+ * @param {string} borderColor
+ * @returns {vscode.TextEditorDecorationType}
  */
 function createDecorationType(contentText, borderColor) {
     const isDarkTheme =
         vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Dark ||
         vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.HighContrast;
 
-    const textColor = isDarkTheme ? 'gray' : 'black'; // solo colore del testo
+    const textColor = isDarkTheme ? 'gray' : 'black';
 
     return vscode.window.createTextEditorDecorationType({
         isWholeLine: true,
@@ -75,92 +68,10 @@ function distributeExplanationAcrossLines(explanation, numberOfLines) {
         }
     }
 
-    return lines.map(words => words.join(" "));
-}
-
-/**
- * Adds visual decorations (explanations) to the lines of code that match a given element.
- * The explanation is aligned to the right of the code and styled using alternating colors.
- *
- * @param {vscode.TextEditor} editor - The active text editor.
- * @param {vscode.TextDocument} document - The current document.
- * @param {*} element - The element containing `text` and `description`.
- * @param {number} elementIndex - Index of the element, used to alternate decoration color.
- * @param {string} matchText - The code snippet text to locate in the document.
- */
-function decorateExplanation(editor, document, element, elementIndex, matchText) {
-    const matchIndices = findLooseMatchIndex(document.getText(), matchText);
-
-    if (matchIndices.length === 0) {
-        console.warn("⚠️ Match not found for matchText:");
-        console.warn(matchText);
-        return [];
-    }
-
-    const explanation = element["description"];
-    const allDecorations = [];
-
-    for (const startIndex of matchIndices) {
-        //if the line has already been decorated skip the iteration
-        if (decoratedIndexes.includes(startIndex)) {
-            continue;
-        }
-        const endIndex = startIndex + matchText.length;
-        const startPosition = document.positionAt(startIndex);
-        const endPosition = document.positionAt(endIndex);
-        const range = new vscode.Range(startPosition, endPosition);
-        const startLine = range.start.line;
-        const endLine = range.end.line;
-
-        let explanationLines = distributeExplanationAcrossLines(explanation, endLine - startLine + 1);
-
-        // Pad with empty lines if the explanation is shorter than the code block
-        while (explanationLines.length < endLine - startLine + 1) {
-            explanationLines.push(" ");
-        }
-
-        // Calculate the max line length in the code block
-        const maxLineLength = Math.max(
-            ...Array.from({ length: endLine - startLine + 1 }, (_, i) =>
-                document.lineAt(startLine + i).text.length
-            )
-        );
-
-        const borderColor = elementIndex % 2 === 0
-            ? "rgb(255, 255, 112)"     // Yellow
-            : "rgba(128, 0, 255, 1)";  // Purple
-
-        const decorations = explanationLines
-            .slice(0, endLine - startLine + 1)
-            .map((text, i) => {
-                const line = startLine + i;
-                const actualLineLength = document.lineAt(line).text.length;
-
-                // Add padding so all explanations start at the same column
-                const paddingSize = maxLineLength - actualLineLength + 1;
-                const padding = '\u00A0'.repeat(paddingSize);
-                const paddedText = padding + text;
-
-                const type = createDecorationType(paddedText, borderColor);
-
-                const lineRange = new vscode.Range(
-                    new vscode.Position(line, actualLineLength),
-                    new vscode.Position(line, actualLineLength)
-                );
-
-                editor.setDecorations(type, [lineRange]);
-                return { type, range: lineRange };
-            });
-
-        allDecorations.push(...decorations);
-        decoratedIndexes.push(startIndex)
-    }
-
-    return allDecorations;
+    return lines.map(w => w.join(" "));
 }
 
 function normalizeChar(c) {
-    // Rende uniformi spazi, tab e newline
     if (c === ' ' || c === '\t' || c === '\n' || c === '\r') {
         return ' ';
     }
@@ -168,7 +79,6 @@ function normalizeChar(c) {
 }
 
 function compressWhitespace(str) {
-    // Converte ogni sequenza di spazi/tab/newline in un singolo spazio
     return str
         .split('')
         .map(normalizeChar)
@@ -188,7 +98,6 @@ function findLooseMatchIndex(documentText, matchText) {
         const semanticIndex = normalizedDoc.indexOf(target, searchStart);
         if (semanticIndex === -1) break;
 
-        // Trova la posizione originale nel documentText corrispondente a semanticIndex
         let docIndex = 0;
         let normIndex = 0;
 
@@ -206,26 +115,132 @@ function findLooseMatchIndex(documentText, matchText) {
         }
 
         indices.push(docIndex);
-
-        // Sposta la ricerca più avanti per trovare il prossimo match
         searchStart = semanticIndex + target.length;
     }
 
     return indices;
 }
 
-let extensionState = {
-    decorations: [],
-    decorationsVisible: true
-};
+class DecorationManager {
+    constructor() {
+        this.decorations = [];
+        this.decorationsVisible = true;
+        this.decoratedIndexes = [];
+    }
 
-let decoratedIndexes = []
+    clear(editor = vscode.window.activeTextEditor) {
+        if (editor && this.decorations.length > 0) {
+            this.decorations.forEach(({ type }) => {
+                editor.setDecorations(type, []);
+                if (typeof type.dispose === 'function') {
+                    type.dispose();
+                }
+            });
+        }
+        this.decorations = [];
+        this.decoratedIndexes = [];
+        this.decorationsVisible = true;
+    }
+
+    toggle(editor = vscode.window.activeTextEditor) {
+        if (!editor || this.decorations.length === 0) {
+            return;
+        }
+        if (this.decorationsVisible) {
+            this.decorations.forEach(({ type }) => {
+                editor.setDecorations(type, []);
+            });
+            this.decorationsVisible = false;
+        } else {
+            this.decorations.forEach(({ type, range }) => {
+                editor.setDecorations(type, [range]);
+            });
+            this.decorationsVisible = true;
+        }
+    }
+
+    decorateExplanation(editor, document, element, elementIndex, matchText) {
+        const matchIndices = findLooseMatchIndex(document.getText(), matchText);
+
+        if (matchIndices.length === 0) {
+            console.warn("⚠️ Match not found for matchText:");
+            console.warn(matchText);
+            return [];
+        }
+
+        const explanation = element["description"];
+        const allDecorations = [];
+
+        for (const startIndex of matchIndices) {
+            if (this.decoratedIndexes.includes(startIndex)) {
+                continue;
+            }
+            const endIndex = startIndex + matchText.length;
+            const startPosition = document.positionAt(startIndex);
+            const endPosition = document.positionAt(endIndex);
+            const range = new vscode.Range(startPosition, endPosition);
+            const startLine = range.start.line;
+            const endLine = range.end.line;
+
+            const lineCount = endLine - startLine + 1;
+            const explanationLines = distributeExplanationAcrossLines(explanation, lineCount);
+
+            while (explanationLines.length < lineCount) {
+                explanationLines.push(" ");
+            }
+
+            const maxLineLength = getMaxLineLength(document, startLine, endLine);
+
+            const borderColor = elementIndex % 2 === 0
+                ? "rgb(255, 255, 112)"
+                : "rgba(128, 0, 255, 1)";
+
+            const decorations = explanationLines
+                .slice(0, lineCount)
+                .map((text, i) => {
+                    const line = startLine + i;
+                    const actualLineLength = document.lineAt(line).text.length;
+
+                    const paddingSize = maxLineLength - actualLineLength + 1;
+                    const padding = '\u00A0'.repeat(paddingSize);
+                    const paddedText = padding + text;
+
+                    const type = createDecorationType(paddedText, borderColor);
+
+                    const lineRange = new vscode.Range(
+                        new vscode.Position(line, actualLineLength),
+                        new vscode.Position(line, actualLineLength)
+                    );
+
+                    editor.setDecorations(type, [lineRange]);
+                    return { type, range: lineRange };
+                });
+
+            allDecorations.push(...decorations);
+            this.decoratedIndexes.push(startIndex);
+        }
+
+        this.decorations.push(...allDecorations);
+        if (allDecorations.length > 0) {
+            this.decorationsVisible = true;
+        }
+        return allDecorations;
+    }
+}
+
+const defaultDecorationManager = new DecorationManager();
+
+function decorateExplanation(editor, document, element, elementIndex, matchText) {
+    return defaultDecorationManager.decorateExplanation(editor, document, element, elementIndex, matchText);
+}
 
 module.exports = {
+    DecorationManager,
+    defaultDecorationManager,
     normalizeOutputStructure,
     getMaxLineLength,
     createDecorationType,
     decorateExplanation,
-    extensionState,
-    decoratedIndexes
+    extensionState: defaultDecorationManager,
+    decoratedIndexes: defaultDecorationManager.decoratedIndexes
 };

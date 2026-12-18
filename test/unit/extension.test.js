@@ -27,12 +27,21 @@ suite("extension", () => {
         await run("tars.help-command");
         assert.match(lastMessage(), /Tars Help/);
 
-        await run("tars.tom");
-        await run("tars.configure-tars");
+        const tomPromise = run("tars.tom");
+        await vscode.panels[0].send({ type: "saveConfig", value: { experience: "Expert" } });
+        await tomPromise;
+
+        const configPromise = run("tars.configure-tars");
+        await vscode.panels[1].send({
+            type: "modelConfig",
+            value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" }
+        });
+        await configPromise;
+
         assert.deepStrictEqual(vscode.panels.map(p => p.title), ["Theory Of Mind Profiler", "TARS Configuration"]);
 
         await run("tars.flush");
-        assert.deepStrictEqual(context.globalState.get("userMind"), {});
+        assert.strictEqual(context.globalState.get("userMind"), undefined);
         await run("tars.logUserMind");
         assert.match(lastMessage(), /No user profile/);
 
@@ -41,6 +50,7 @@ suite("extension", () => {
         await run("tars.show-tars-config");
         assert.match(lastMessage(), /No TARS configuration/);
 
+        await context.globalState.update("userMind", { schemaVersion: 1, experience: "Intermediate" });
         await run("tars.explain-code");
         assert.strictEqual(lastMessage(), "Task Completed!");
 

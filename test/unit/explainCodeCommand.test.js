@@ -1,6 +1,6 @@
 const assert = require("assert");
 const { loadModules, createFakeFs } = require("./helpers/loadModule");
-const { knownBug } = require("./helpers/knownBug");
+//const { knownBug } = require("./helpers/knownBug");
 const {
     Range, SymbolKind, createVscodeMock, createDocument, createEditor, createContext, createSymbol
 } = require("./helpers/vscodeMock");
@@ -117,25 +117,26 @@ suite("explainCodeCommand", () => {
         for (const value of Object.values(answers)) assert.ok(calls[0].userProfile.includes(value), value);
     });
 
-    knownBug("first run without a profile does not crash", async () => {
+    test("first run without a profile does not crash", async () => {
         await setup({ invoke: answer("a();"), state: { tarsConfiguration: CONFIG } }).run();
     }, /Cannot read properties of undefined/);
 
-    knownBug("first run without a configuration does not crash", async () => {
-        await setup({ stubMode: false, invoke: answer("a();"), state: { userMind: {} } }).run();
-    }, /Cannot read properties of undefined/);
+    test("first run without a configuration does not crash", async () => {
+        const { run } = setup({ state: { tarsConfiguration: undefined }, invoke: answer("a();") });
+        await run();
+    });
 
-    knownBug("an agent error (e.g. wrong API key) does not crash the command", async () => {
+    test("an agent error (e.g. wrong API key) does not crash the command", async () => {
         await setup({ invoke: () => { throw new Error("401"); } }).run();
     }, /Cannot read properties of undefined/);
 
-    knownBug("the configured provider reaches the agent", async () => {
+    test("the configured provider reaches the agent", async () => {
         const { run, calls } = setup({ stubMode: false, invoke: answer("a();") });
         await run();
         assert.strictEqual(calls[0].llmType, "OpenAIModel");
     });
 
-    knownBug("changing model does not reuse the explanations of the previous one", async () => {
+    test("changing model does not reuse the explanations of the previous one", async () => {
         const { context, run, calls } = setup({ stubMode: false, invoke: answer("a();") });
         await run();
         await context.globalState.update("tarsConfiguration", { ...CONFIG, llmName: "gpt-4.1" });
@@ -143,7 +144,7 @@ suite("explainCodeCommand", () => {
         assert.strictEqual(calls.length, 4);
     });
 
-    knownBug("decorations can still be toggled after a second run", async () => {
+    test("decorations can still be toggled after a second run", async () => {
         const { run, extensionState } = setup({ invoke: answer("a();") });
         await run();
         await run();

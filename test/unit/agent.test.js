@@ -18,7 +18,7 @@ suite("agent", () => {
             }
         }
         const { agent } = loadModule("src/agent/agent.js", {
-            vscode, "@langchain/OpenAI": { ChatOpenAI: FakeChatOpenAI }
+            vscode, "@langchain/openai": { ChatOpenAI: FakeChatOpenAI }
         });
         return { run: (state) => agent.compile().invoke(state), calls, vscode };
     }
@@ -77,7 +77,7 @@ suite("llmFactory", () => {
         constructor(options) { this.options = options; }
     }
     const { LLMFactory } = loadModule("src/agent/llmFactory.js", {
-        vscode: createVscodeMock(), "@langchain/OpenAI": { ChatOpenAI: FakeChatOpenAI }
+        vscode: createVscodeMock(), "@langchain/openai": { ChatOpenAI: FakeChatOpenAI }
     });
 
     for (const type of ["OpenAIModel", "DeepSeek"]) {
