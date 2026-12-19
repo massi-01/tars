@@ -1,65 +1,45 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { logger } = require('../utils/logger');
 
+/** Cache of the explanations: in memory, persisted to a JSON file. */
 class CacheService {
-    /**
-     * @param {string} [storageDir] Directory in cui salvare explanationCache.json
-     */
+    /** @param {string} storageDir - directory of explanationCache.json (created if missing) */
     constructor(storageDir) {
-        this.storageDir = storageDir || __dirname;
-        this.cachePath = path.join(this.storageDir, 'explanationCache.json');
-        this.cache = new Map();
-        this.loadFromDisk();
+        this.storageDir = storageDir;
+        this.cachePath = path.join(storageDir, 'explanationCache.json');
+        this.entries = null; // loaded at the first use
     }
 
     static buildKey({ sourceCode, userProfile, provider, llmName, stubMode }) {
-        const modelScope = stubMode ? 'stub' : `${provider || 'unknown'}:${llmName || 'unknown'}`;
-        return `${modelScope}::${sourceCode}::${userProfile || ''}`;
-    }
-
-    static hashKey(rawKey) {
+        const modelScope = stubMode ? 'stub' : `${provider}:${llmName}`;
+        const rawKey = `${modelScope}::${sourceCode}::${userProfile}`;
         return crypto.createHash('sha256').update(rawKey).digest('hex');
     }
 
-    loadFromDisk() {
-        this.cache.clear();
+    load() {
+        if (this.entries) return this.entries;
+
+        this.entries = new Map();
         if (fs.existsSync(this.cachePath)) {
             try {
-                const raw = JSON.parse(fs.readFileSync(this.cachePath, 'utf-8'));
-                for (const key of Object.keys(raw)) {
-                    this.cache.set(key, raw[key]);
-                }
-                console.log('[Cache] Loaded from disk.');
+                this.entries = new Map(Object.entries(JSON.parse(fs.readFileSync(this.cachePath, 'utf-8'))));
             } catch {
-                console.warn('[Cache] Failed to parse cache file. Starting with empty cache.');
+                logger.warn('cache', 'Failed to parse cache file. Starting with empty cache.');
             }
         }
+        return this.entries;
     }
 
-    saveToDisk() {
-        if (!fs.existsSync(this.storageDir) && typeof fs.mkdirSync === 'function') {
-            fs.mkdirSync(this.storageDir, { recursive: true });
-        }
-        const obj = Object.fromEntries(this.cache);
-        fs.writeFileSync(this.cachePath, JSON.stringify(obj, null, 2), 'utf-8');
-        console.log('[Cache] Saved to disk.');
+    get(key) {
+        return this.load().get(key);
     }
 
-    get(rawKey) {
-        const key = CacheService.hashKey(rawKey);
-        const element = this.cache.get(key);
-        if (element) {
-            console.log(`Reading from cache: ${JSON.stringify(element, null, 2)}`);
-        }
-        return element;
-    }
-
-    set(rawKey, elementList) {
-        console.log('Saving in cache...');
-        const key = CacheService.hashKey(rawKey);
-        this.cache.set(key, elementList);
-        this.saveToDisk();
+    set(key, explanations) {
+        this.load().set(key, explanations);
+        fs.mkdirSync(this.storageDir, { recursive: true });
+        fs.writeFileSync(this.cachePath, JSON.stringify(Object.fromEntries(this.entries), null, 2), 'utf-8');
     }
 }
 

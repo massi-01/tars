@@ -1,54 +1,96 @@
 const vscode = require('vscode');
 const { explainCodeCommand } = require('./src/commands/explainCodeCommand');
-const { runTomQuiz, flushUserMind, showUserMentalState } = require('./src/commands/tomCommand.js');
-const { configureTars, showConfig, flushConfiguration } = require('./src/commands/configureTarsCommand.js');
-const { helpCommand } = require('./src/commands/helpCommand.js');
-const { toggleDecorations } = require('./src/commands/toggleDecorationsCommand.js');
-const { indexProjectCommand } = require('./src/commands/indexProjectDocumentsCommand.js');
-const { retrieve } = require('./src/vectorDB/vectorRetriever.js');
-const { flushDB } = require('./src/vectorDB/vectorStore.js');
-const { logger } = require('./src/utils/logger.js');
+const { runTomQuiz, flushUserMind, showUserMentalState } = require('./src/commands/tomCommand');
+const { configureTars, showConfig, flushConfiguration } = require('./src/commands/configureTarsCommand');
+const { helpCommand } = require('./src/commands/helpCommand');
+const { toggleDecorations } = require('./src/commands/toggleDecorationsCommand');
+const { indexProjectCommand } = require('./src/commands/indexProjectDocumentsCommand');
+const { createAgent } = require('./src/agent/agent');
+const { LLMFactory } = require('./src/agent/llmFactory');
+const { isStubMode } = require('./src/config/extensionConfig');
+const { DEFAULT_OLLAMA_URL } = require('./src/config/constants');
+const { CacheService } = require('./src/services/cacheService');
+const { ConfigService } = require('./src/services/configService');
+const { ExplanationService } = require('./src/services/explanationService');
+const { ProfileService } = require('./src/services/profileService');
+const { RagService } = require('./src/services/ragService');
+const { createStubChatModel } = require('./src/stubs/stubChatModel');
+const { DecorationManager } = require('./src/utils/extensionUtils');
+const { logger } = require('./src/utils/logger');
+const { ConfigurableEmbeddings } = require('./src/vectorDB/embeddingsModel');
+
+/**
+ * Composition root: the only place where the services are created and connected.
+ * @param {vscode.ExtensionContext} context
+ */
+function createServices(context) {
+    const configService = new ConfigService(context.globalState);
+
+    const ragService = new RagService({
+        embeddings: new ConfigurableEmbeddings({
+            isStubMode,
+            getBaseUrl: () => configService.getConfig()?.baseUrl ?? DEFAULT_OLLAMA_URL
+        })
+    });
+
+    const agent = createAgent({
+        createModel: (state) => isStubMode()
+            ? createStubChatModel(state)
+            : LLMFactory.createLLM(state.llmType, {
+                modelName: state.modelName,
+                apiKey: state.llmAPI,
+                baseUrl: state.baseUrl,
+                numCtx: state.numCtx,
+                notify: (message) => vscode.window.showInformationMessage(message)
+            })
+    });
+
+    return {
+        extensionUri: context.extensionUri,
+        configService,
+        profileService: new ProfileService(context.globalState),
+        ragService,
+        explanationService: new ExplanationService({
+            agent,
+            ragService,
+            cacheService: new CacheService(context.globalStorageUri.fsPath)
+        }),
+        decorationManager: new DecorationManager()
+    };
+}
 
 /**
  * @param {vscode.ExtensionContext} context
  */
 function activate(context) {
-    if (typeof vscode.window.createOutputChannel === 'function') {
-        const channel = vscode.window.createOutputChannel('TARS');
-        logger.setOutputChannel(channel);
-        context.subscriptions.push(channel);
-    }
+    const channel = vscode.window.createOutputChannel('TARS');
+    logger.setOutputChannel(channel);
+    context.subscriptions.push(channel);
 
-    const commands = [
-        {
-            name: 'tars.explain-code',
-            callback: async () => {
-                await explainCodeCommand(context);
-                vscode.window.showInformationMessage('Task Completed!');
-            }
+    const services = createServices(context);
+
+    const commands = {
+        'tars.explain-code': async () => {
+            await explainCodeCommand(services);
+            vscode.window.showInformationMessage('Task Completed!');
         },
-        { name: 'tars.flush', callback: () => flushUserMind(context) },
-        { name: 'tars.tom', callback: () => runTomQuiz(context) },
-        { name: 'tars.logUserMind', callback: () => showUserMentalState(context) },
-        { name: 'tars.configure-tars', callback: () => configureTars(context) },
-        { name: 'tars.flush-tars-config', callback: () => flushConfiguration(context) },
-        { name: 'tars.show-tars-config', callback: () => showConfig(context) },
-        { name: 'tars.help-command', callback: () => helpCommand(context) },
-        { name: 'tars.toggle-decorations', callback: () => toggleDecorations(context) },
-        { name: 'tars.index-project', callback: () => indexProjectCommand(context) },
-        { name: 'tars.retrieve', callback: () => retrieve('crea_area_assistenza') },
-        { name: 'tars.flushDB', callback: () => flushDB() },
-    ];
+        'tars.flush': () => flushUserMind(services),
+        'tars.tom': () => runTomQuiz(services),
+        'tars.logUserMind': () => showUserMentalState(services),
+        'tars.configure-tars': () => configureTars(services),
+        'tars.flush-tars-config': () => flushConfiguration(services),
+        'tars.show-tars-config': () => showConfig(services),
+        'tars.help-command': () => helpCommand(),
+        'tars.toggle-decorations': () => toggleDecorations(services),
+        'tars.index-project': () => indexProjectCommand(services),
+        'tars.flushDB': () => services.ragService.flush()
+    };
 
-    commands.forEach(({ name, callback }) => {
-        const disposable = vscode.commands.registerCommand(name, callback);
-        context.subscriptions.push(disposable);
-    });
+    for (const [name, callback] of Object.entries(commands)) {
+        context.subscriptions.push(vscode.commands.registerCommand(name, callback));
+    }
 }
 
 function deactivate() { }
 
-module.exports = {
-    activate,
-    deactivate
-};
+module.exports = { activate, deactivate, createServices };

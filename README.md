@@ -89,7 +89,7 @@ In stub mode:
 - the embedding model is replaced by a bag-of-words stub (`src/stubs/stubEmbeddings.js`), so `Index Project` and retrieval work offline;
 - the configuration step is optional, and stub explanations are cached separately from real ones.
 
-The Theory of Mind quiz (`TARS: Theory Of Mind Profiler`) should still be completed before running `Explain Code`. After toggling stub mode, run `Flush DB` before re-indexing, since the two embedding models are not compatible.
+Complete the Theory of Mind quiz (`TARS: Theory Of Mind Profiler`) before running `Explain Code` to see the explanations adapt to your profile; otherwise a default profile is used. After toggling stub mode, run `Flush DB` before re-indexing, since the two embedding models are not compatible.
 
 ---
 
@@ -107,6 +107,21 @@ Then, using **Perspective Taking**, the LLM adjusts its explanations as if it we
 - 🔄 **LangGraph Agent** — Powers the self-refining loop and perspective-aware reasoning.  
 - 🧠 **ToM Profiler** — Captures your mental state and injects it into agent prompts.  
 - 🎯 **Decorator Engine** — Renders inline visual explanations as you code.
+
+#### Source code structure
+
+| Path | Responsibility |
+|---|---|
+| `extension.js` | Composition root: creates the services and registers the commands |
+| `src/commands/` | One module per command: interaction with VS Code, no business logic |
+| `src/webviews/` | Configuration form and profile quiz (HTML structure), without persistence |
+| `media/webview/` | Styles (CSS) and browser scripts (JS) of the WebViews |
+| `src/services/` | Configuration, user profile, cache, RAG and explanations, independent from VS Code |
+| `src/agent/` | LangGraph agent, prompts and LLM factory; one module per provider in `providers/` |
+| `src/vectorDB/` | Embedding model |
+| `src/config/` | Shared constants and VS Code settings |
+| `src/stubs/` | Fake LLM and embeddings used by stub mode |
+| `src/utils/` | Construct parser, editor decorations, logger |
 
 ---
 

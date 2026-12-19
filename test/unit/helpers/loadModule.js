@@ -44,6 +44,7 @@ function createFakeFs(initialContent) {
         content: initialContent,
         existsSync: () => fake.content !== undefined,
         readFileSync: () => fake.content,
+        mkdirSync: () => { },
         writeFileSync: (_file, data) => { fake.content = data; }
     };
     return fake;

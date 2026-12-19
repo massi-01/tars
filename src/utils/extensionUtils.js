@@ -1,19 +1,6 @@
 const vscode = require('vscode');
 
 /**
- * Normalizes the output structure to always return an array.
- * @param {*} outputStructure
- * @returns {Array}
- */
-function normalizeOutputStructure(outputStructure) {
-    if (Array.isArray(outputStructure))
-        return outputStructure;
-    if (outputStructure !== null && outputStructure !== undefined)
-        return [outputStructure];
-    return [];
-}
-
-/**
  * Calculates the maximum line length within a given range of lines in the document.
  * @param {vscode.TextDocument} document
  * @param {number} startLine
@@ -121,6 +108,7 @@ function findLooseMatchIndex(documentText, matchText) {
     return indices;
 }
 
+/** Renders the explanations in the editor and keeps track of them, so they can be hidden or removed. */
 class DecorationManager {
     constructor() {
         this.decorations = [];
@@ -228,19 +216,4 @@ class DecorationManager {
     }
 }
 
-const defaultDecorationManager = new DecorationManager();
-
-function decorateExplanation(editor, document, element, elementIndex, matchText) {
-    return defaultDecorationManager.decorateExplanation(editor, document, element, elementIndex, matchText);
-}
-
-module.exports = {
-    DecorationManager,
-    defaultDecorationManager,
-    normalizeOutputStructure,
-    getMaxLineLength,
-    createDecorationType,
-    decorateExplanation,
-    extensionState: defaultDecorationManager,
-    decoratedIndexes: defaultDecorationManager.decoratedIndexes
-};
+module.exports = { DecorationManager };

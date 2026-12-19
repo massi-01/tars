@@ -24,4 +24,9 @@ export default [{
         "constructor-super": "warn",
         "valid-typeof": "warn",
     },
+}, {
+    files: ["media/webview/**/*.js"],
+    languageOptions: {
+        globals: { ...globals.browser, acquireVsCodeApi: "readonly" },
+    },
 }];

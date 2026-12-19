@@ -1,93 +1,93 @@
 const assert = require("assert");
-const { loadModule, createFakeFs } = require("./helpers/loadModule");
-const { createVscodeMock, createContext, createDocument, createEditor } = require("./helpers/vscodeMock");
+const { loadModule } = require("./helpers/loadModule");
+const { createContext } = require("./helpers/vscodeMock");
 
-suite("CR3 services and contracts", () => {
-    test("ConfigService migrates legacy llmType and sets default baseUrl and numCtx", async () => {
-        const vscode = createVscodeMock();
-        const { ConfigService } = loadModule("src/services/configService.js", { vscode });
-        const context = createContext({
-            tarsConfiguration: { llmName: "gpt-4o", llmType: "openai", apiKey: "sk-test" }
+suite("configService", () => {
+    const { ConfigService } = loadModule("src/services/configService.js", {});
+    const create = (tarsConfiguration) => new ConfigService(createContext({ tarsConfiguration }).globalState);
+
+    test("migrates the legacy format", () => {
+        assert.deepStrictEqual(create({ llmName: "gpt-4o", llmType: "openai", apiKey: "sk-1" }).getConfig(), {
+            schemaVersion: 1, provider: "openai", llmName: "gpt-4o", baseUrl: "http://localhost:11434", numCtx: 4096, apiKey: "sk-1"
         });
+    });
 
-        const service = new ConfigService(context);
-        const cfg = service.getConfig();
+    test("keeps the values of a local provider", async () => {
+        const service = create();
+        const saved = await service.saveConfig({ provider: "ollama", llmName: "qwen", baseUrl: "http://host", numCtx: 2048 });
+        assert.deepStrictEqual(saved, {
+            schemaVersion: 1, provider: "ollama", llmName: "qwen", baseUrl: "http://host", numCtx: 2048, apiKey: null
+        });
+        assert.deepStrictEqual(service.getConfig(), saved);
+    });
 
-        assert.strictEqual(cfg.provider, "openai");
-        assert.strictEqual(cfg.baseUrl, "http://localhost:11434");
-        assert.strictEqual(cfg.numCtx, 4096);
-        assert.strictEqual(cfg.apiKey, "sk-test");
-
+    test("is null when missing, empty or cleared", async () => {
+        assert.strictEqual(create(undefined).getConfig(), null);
+        assert.strictEqual(create({}).getConfig(), null);
+        const service = create({ llmName: "x" });
         await service.clearConfig();
-        assert.strictEqual(service.hasConfig(), false);
+        assert.strictEqual(service.getConfig(), null);
+    });
+});
+
+suite("profileService", () => {
+    const { ProfileService, formatProfileForPrompt, formatProfileForDisplay } = loadModule("src/services/profileService.js", {});
+    const create = (userMind) => new ProfileService(createContext({ userMind }).globalState);
+
+    // Exactly what v0.0.2 stored: do not update these texts when the quiz changes
+    const LEGACY_PROFILE = {
+        "What is your programming experience level?": "Beginner",
+        "What is your current role?": "Student",
+        "Why are you using this extension?": "To learn a language",
+        "How do you prefer to receive explanations?": "Short and direct",
+        "Which languages do you mainly use?": "C++",
+        "What is your main goal with this extension?": "Saving time",
+        "What tone do you prefer from the assistant?": "Friendly"
+    };
+    const PROFILE = {
+        schemaVersion: 1,
+        experience: "Beginner",
+        role: "Student",
+        purpose: "To learn a language",
+        explanationStyle: "Short and direct",
+        languages: ["C++"],
+        goal: "Saving time",
+        tone: "Friendly"
+    };
+
+    test("migrates every answer of a legacy profile", () => {
+        assert.deepStrictEqual(create(LEGACY_PROFILE).getProfile(), PROFILE);
     });
 
-    test("ProfileService migrates legacy question keys and converts languages to array", async () => {
-        const vscode = createVscodeMock();
-        const { ProfileService } = loadModule("src/services/profileService.js", { vscode });
-        const context = createContext({
-            userMind: {
-                "What is your programming experience level?": "Expert",
-                "Which languages do you mainly use?": "Python"
-            }
-        });
+    test("saves the answers in the shared schema", async () => {
+        const service = create();
+        assert.deepStrictEqual(await service.saveProfile({ ...PROFILE, languages: "C++", unknown: "x" }), PROFILE);
+        assert.deepStrictEqual(service.getProfile(), PROFILE);
+    });
 
-        const service = new ProfileService(context);
-        assert.strictEqual(service.hasProfile(), true);
-
-        const profile = service.getProfile();
-        assert.strictEqual(profile.experience, "Expert");
-        assert.deepStrictEqual(profile.languages, ["Python"]);
-        assert.match(service.getFormattedProfile(), /Main language: Python/);
-
+    test("missing, empty and reset profiles are not configured", async () => {
+        assert.strictEqual(create(undefined).getProfile(), null);
+        assert.strictEqual(create({}).getProfile(), null); // left by the reset command of v0.0.2
+        const service = create(PROFILE);
         await service.resetProfile();
-        assert.strictEqual(service.hasProfile(), false);
-        assert.strictEqual(context.globalState.get("userMind"), undefined);
+        assert.strictEqual(service.getProfile(), null);
     });
 
-    test("CacheService scopes keys by provider and model name", () => {
-        const { CacheService } = loadModule("src/services/cacheService.js", { fs: createFakeFs() });
-        const cache = new CacheService("/virtual");
-
-        const keyGpt4 = CacheService.buildKey({
-            sourceCode: "x = 1",
-            userProfile: "Expert",
-            provider: "openai",
-            llmName: "gpt-4o",
-            stubMode: false
-        });
-        const keyOllama = CacheService.buildKey({
-            sourceCode: "x = 1",
-            userProfile: "Expert",
-            provider: "ollama",
-            llmName: "qwen2.5-coder",
-            stubMode: false
-        });
-
-        cache.set(keyGpt4, [{ text: "x = 1", description: "OpenAI desc" }]);
-        assert.deepStrictEqual(cache.get(keyGpt4), [{ text: "x = 1", description: "OpenAI desc" }]);
-        assert.strictEqual(cache.get(keyOllama), undefined);
+    test("a quiz saved without answers counts as configured", async () => {
+        const service = create();
+        await service.saveProfile({});
+        assert.deepStrictEqual(service.getProfile().languages, []);
     });
 
-    test("DecorationManager toggles and clears decorations cleanly across runs", () => {
-        const vscode = createVscodeMock();
-        const { DecorationManager } = loadModule("src/utils/extensionUtils.js", { vscode });
-        const doc = createDocument("const a = 1;\nconst b = 2;");
-        const editor = createEditor(doc);
+    test("formats the profile for the user and for the prompt", () => {
+        assert.match(formatProfileForDisplay({ experience: "Expert", languages: ["Java", "C++"] }),
+            /^- Programming experience: Expert\n- Role: N\/A[^]*- Main language: Java, C\+\+/);
+        assert.match(formatProfileForPrompt(PROFILE), /^User profile:\n- experience: Beginner\n/);
+    });
 
-        const manager = new DecorationManager();
-        manager.decorateExplanation(editor, doc, { text: "const a = 1;", description: "init a" }, 1, "const a = 1;");
-        assert.strictEqual(manager.decorations.length, 1);
-        assert.strictEqual(manager.decorationsVisible, true);
-
-        manager.toggle(editor);
-        assert.strictEqual(manager.decorationsVisible, false);
-
-        manager.toggle(editor);
-        assert.strictEqual(manager.decorationsVisible, true);
-
-        manager.clear(editor);
-        assert.strictEqual(manager.decorations.length, 0);
-        assert.strictEqual(manager.decoratedIndexes.length, 0);
+    test("the stub model understands the profile sent in the prompt", () => {
+        const { buildStubResponse } = loadModule("src/stubs/stubChatModel.js", {});
+        const [{ description }] = buildStubResponse({ inputCode: "run()", userProfile: formatProfileForPrompt(PROFILE) }).results;
+        assert.match(description, /for a beginner.*Style: Short and direct\. Tone: Friendly\./);
     });
 });

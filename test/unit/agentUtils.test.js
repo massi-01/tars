@@ -22,10 +22,6 @@ suite("agentUtils", () => {
         assert.strictEqual(utils.cleanLLMAnswer("```\nx = 1\n```").trim(), "x = 1");
     });
 
-    test("formatTemplate replaces known placeholders and keeps unknown ones", () => {
-        assert.strictEqual(utils.formatTemplate("{a}-{b}", { a: 1 }), "1-{b}");
-    });
-
     test("extractUsedConstructs returns only the constructs used in the code", () => {
         const imported = { sum: { code: "SUM" }, sub: { code: "SUB" }, mul: { code: "MUL" } };
         assert.strictEqual(utils.extractUsedConstructs("sum(1, mul(2, 3)); subtract()", imported), "SUM\n\nMUL");

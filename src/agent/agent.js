@@ -1,16 +1,12 @@
 const { END, START, StateGraph } = require("@langchain/langgraph");
 const { ChatPromptTemplate } = require("@langchain/core/prompts");
-const { LLMFactory } = require("./llmFactory");
-const { PLANNING_SYSTEM_PROMPT, CRITIQUE_SYSTEM_PROMPT } = require("./agentUtils.js");
+const { PLANNING_SYSTEM_PROMPT, CRITIQUE_SYSTEM_PROMPT } = require("./prompts.js");
 const { doubleBraces, cleanLLMAnswer, extractUsedConstructs } = require("./agentUtils.js");
-const { agentState, LLMType } = require("./agentState.js");
+const { agentState } = require("./agentState.js");
 const { logger } = require("../utils/logger");
-const vscode = require('vscode');
 const { z } = require('zod');
-const { isStubMode } = require("../config/extensionConfig.js");
-const { createStubPlannerModel } = require("../stubs/stubChatModel.js");
 
-async function planner(state) {
+async function planner(state, createModel) {
     const schema = z.object({
         results: z.array(
             z.object({
@@ -20,24 +16,7 @@ async function planner(state) {
         ).describe("A list of code snippets with their descriptions")
     }).describe("An object containing a list of results");
 
-    let llm;
-    if (isStubMode()) {
-        llm = createStubPlannerModel(state);
-    } else {
-        const providerType = state["llmType"] || LLMType.OPENAI;
-        const baseModel = await LLMFactory.createLLM(
-            providerType,
-            state["modelName"],
-            state["llmAPI"],
-            { baseUrl: state["baseUrl"], numCtx: state["numCtx"] }
-        );
-        if (!baseModel) {
-            throw new Error("Unable to initialize LLM model.");
-        }
-        llm = baseModel.withStructuredOutput(schema, {
-            strict: true
-        });
-    }
+    const llm = (await createModel(state)).withStructuredOutput(schema, { strict: true });
 
     const importedConstructsCode = extractUsedConstructs(state["inputCode"], state["importedConstructs"]);
     logger.warn("agent", state["inputCode"]);
@@ -80,14 +59,7 @@ async function planner(state) {
         state["currentAttemptNumber"] = state["currentAttemptNumber"] + 1;
     }
 
-    let response;
-    try {
-        const chain = prompt.pipe(llm);
-        response = await chain.invoke();
-    } catch (error) {
-        vscode.window.showErrorMessage(`Error during Agent execution: ${error} `);
-        throw new Error(error.message);
-    }
+    const response = await prompt.pipe(llm).invoke();
 
     const list = response?.results ?? [];
     const jsonList = list.map(item => ({
@@ -138,8 +110,9 @@ async function syntaxCheckNode(state) {
     };
 }
 
-async function critiqueNode(state) {
-    let llm = await LLMFactory.createLLM(state["llmType"], state["modelName"], state["llmAPI"]);
+// The critique loop below is not part of the graph yet: it is kept for the local models (CR2).
+async function critiqueNode(state, createModel) {
+    const llm = await createModel(state);
 
     const prompt = ChatPromptTemplate.fromMessages([
         ["system", CRITIQUE_SYSTEM_PROMPT],
@@ -175,16 +148,24 @@ async function isSyntaxOK(state) {
         return END;
     }
     if (state["currentAttemptNumber"] > state["maxAttempts"]) {
-        vscode.window.showInformationMessage(`Can not provide explanations for ${state["inputCode"].slice(0, 30)}`);
+        logger.warn("agent", `Can not provide explanations for ${state["inputCode"].slice(0, 30)}`);
         return END;
     }
     return "plannerNode";
 }
 
-const agent = new StateGraph(agentState)
-    .addNode("plannerNode", planner)
-    .addNode("syntaxCheck", syntaxCheckNode)
-    .addEdge(START, "plannerNode")
-    .addEdge("plannerNode", "syntaxCheck");
+/**
+ * Builds the agent. It does not depend on VS Code: errors are thrown to the caller.
+ * @param {object} deps
+ * @param {(state: object) => any} deps.createModel - returns the chat model to be used for a state
+ */
+function createAgent({ createModel }) {
+    return new StateGraph(agentState)
+        .addNode("plannerNode", (state) => planner(state, createModel))
+        .addNode("syntaxCheck", syntaxCheckNode)
+        .addEdge(START, "plannerNode")
+        .addEdge("plannerNode", "syntaxCheck")
+        .compile();
+}
 
-module.exports = { agent, critiqueNode, isCritiqueOK, isSyntaxOK };
+module.exports = { createAgent, critiqueNode, isCritiqueOK, isSyntaxOK };

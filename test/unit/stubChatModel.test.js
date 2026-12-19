@@ -2,7 +2,7 @@ const assert = require("assert");
 const { loadModule } = require("./helpers/loadModule");
 
 suite("stubChatModel", () => {
-    const { buildStubResponse, createStubPlannerModel } = loadModule("src/stubs/stubChatModel.js", {});
+    const { buildStubResponse, createStubChatModel } = loadModule("src/stubs/stubChatModel.js", {});
     const describeFirst = (state) => buildStubResponse({ inputCode: "run()", ...state }).results[0].description;
 
     test("splits the code into a first line plus blocks of three lines, copied verbatim", () => {
@@ -42,8 +42,8 @@ suite("stubChatModel", () => {
         assert.match(describeFirst({ inputCode: "x".repeat(60) }), /"x{40}\.\.\."/);
     });
 
-    test("createStubPlannerModel returns a runnable with the structured output shape", async () => {
-        const output = await createStubPlannerModel({ inputCode: "run()" }).invoke("ignored prompt");
+    test("createStubChatModel replaces a chat model with structured output", async () => {
+        const output = await createStubChatModel({ inputCode: "run()" }).withStructuredOutput().invoke("ignored prompt");
         assert.strictEqual(output.results[0].text, "run()");
     });
 });

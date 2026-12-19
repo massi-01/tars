@@ -1,17 +1,17 @@
 const assert = require("assert");
+const { RunnableLambda } = require("@langchain/core/runnables");
 const { loadModules, createFakeFs } = require("./helpers/loadModule");
-//const { knownBug } = require("./helpers/knownBug");
 const {
     Range, SymbolKind, createVscodeMock, createDocument, createEditor, createContext, createSymbol
 } = require("./helpers/vscodeMock");
 
 const CODE = "function f() {\n  a();\n}\nfunction g() {\n  b();\n}";
 const CONFIG = { llmName: "gpt-4o", llmType: "openai", apiKey: "sk-1" };
-const READY = { userMind: {}, tarsConfiguration: CONFIG };
+const READY = { userMind: { experience: "Expert" }, tarsConfiguration: CONFIG };
 
 suite("explainCodeCommand", () => {
-    /** `invoke` replaces the agent; without it the real agent runs (in stub mode). */
-    function setup({ invoke, state = READY, stubMode = true, selection, hasSymbols = true } = {}) {
+    /** Uses the real services; `invoke` replaces the agent, otherwise the real one runs (in stub mode). */
+    function setup({ invoke, state = READY, stubMode = true, selection, hasSymbols = true, mocks = {} } = {}) {
         const vscode = createVscodeMock({ settings: { "tars.stubMode": stubMode } });
         const document = createDocument(CODE);
         vscode.window.activeTextEditor = createEditor(document, selection);
@@ -20,23 +20,27 @@ suite("explainCodeCommand", () => {
             createSymbol(document, "g", SymbolKind.Function, 3, 5)
         ] : [];
 
-        const calls = [];
-        const mocks = {
-            vscode,
-            fs: createFakeFs(),
-            "../vectorDB/vectorRetriever": { retrieve: async () => [[{ pageContent: "DOC" }, 1]] }
-        };
-        if (invoke) {
-            const fakeInvoke = async (agentState) => {
-                calls.push(agentState);
-                return invoke(agentState);
-            };
-            mocks["../agent/agent"] = { agent: { compile: () => ({ invoke: fakeInvoke }) } };
-        }
-        const [{ explainCodeCommand }, { extensionState }, tom] = loadModules(
-            ["src/commands/explainCodeCommand.js", "src/utils/extensionUtils.js", "src/commands/tomCommand.js"], mocks);
+        const [{ explainCodeCommand }, { createServices }, { QUESTIONS }] = loadModules(
+            ["src/commands/explainCodeCommand.js", "extension.js", "src/webviews/profileQuizView.js"],
+            { vscode, fs: createFakeFs(), ...mocks });
         const context = createContext(state);
-        return { vscode, context, calls, extensionState, tom, run: () => explainCodeCommand(context) };
+        const services = createServices(context);
+        services.ragService.retrieve = async () => ["DOC"];
+
+        const calls = [];
+        if (invoke) {
+            services.explanationService.agent = {
+                invoke: async (agentState) => {
+                    calls.push(agentState);
+                    return invoke(agentState);
+                }
+            };
+        }
+        return {
+            vscode, context, calls, QUESTIONS,
+            decorations: services.decorationManager,
+            run: () => explainCodeCommand(services)
+        };
     }
     const answer = (text, description = "explained") => () => ({ outputStructure: [{ text, description }] });
 
@@ -48,11 +52,11 @@ suite("explainCodeCommand", () => {
     });
 
     test("stub mode explains the whole file without API key", async () => {
-        const { vscode, run, extensionState } = setup({ state: { userMind: {} } });
+        const { vscode, run, decorations } = setup({ state: { userMind: { experience: "Expert" } } });
         await run();
         assert.match(vscode.messages.warning[0], /STUB mode/);
         assert.strictEqual(vscode.panels.length, 0);
-        assert.deepStrictEqual(extensionState.decorations.map(d => d.range.start.line), [0, 1, 2, 3, 4, 5]);
+        assert.deepStrictEqual(decorations.decorations.map(d => d.range.start.line), [0, 1, 2, 3, 4, 5]);
     });
 
     test("sends each construct to the agent with configuration and documentation", async () => {
@@ -98,42 +102,70 @@ suite("explainCodeCommand", () => {
     });
 
     test("does not show the text 'No exp'", async () => {
-        const { run, extensionState } = setup({ invoke: answer("a();", "No exp") });
+        const { run, decorations } = setup({ invoke: answer("a();", "No exp") });
         await run();
-        assert.strictEqual(extensionState.decorations[0].type.options.after.contentText.trim(), "");
+        assert.strictEqual(decorations.decorations[0].type.options.after.contentText.trim(), "");
     });
 
-    test("every quiz answer reaches the profile sent to the agent", async () => {
-        // tomCommand and explainCodeCommand share the text of the questions as keys
-        const { vscode, context, run, calls, tom } = setup({ invoke: answer("a();"), state: {} });
-        tom.runTomQuiz(context);
-        const buttons = vscode.panels[0].webview.html.matchAll(/selectAnswer\(this, '([^']+)', '([^']+)'\)/g);
-        const answers = Object.fromEntries([...buttons].map(([, question, value]) => [question, value]));
-        await vscode.panels[0].send({ type: "saveConfig", value: answers });
-        await run();
+    test("first run: asks for configuration and profile, then uses them", async () => {
+        const { vscode, run, calls, QUESTIONS } = setup({ stubMode: false, invoke: answer("a();"), state: {} });
+        const answers = Object.fromEntries(QUESTIONS.map(q => [q.key, q.options[0]]));
+        const running = run();
 
-        assert.strictEqual(Object.keys(answers).length, 7);
+        vscode.panels[0].send({ type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" } });
+        while (vscode.panels.length < 2) await new Promise(setImmediate);
+        vscode.panels[1].send({ type: "saveConfig", value: answers });
+        await running;
+
+        assert.strictEqual(calls[0].llmAPI, "sk-1");
         assert.doesNotMatch(calls[0].userProfile, /N\/A/);
         for (const value of Object.values(answers)) assert.ok(calls[0].userProfile.includes(value), value);
     });
 
-    test("first run without a profile does not crash", async () => {
-        await setup({ invoke: answer("a();"), state: { tarsConfiguration: CONFIG } }).run();
-    }, /Cannot read properties of undefined/);
-
-    test("first run without a configuration does not crash", async () => {
-        const { run } = setup({ state: { tarsConfiguration: undefined }, invoke: answer("a();") });
-        await run();
+    test("first run: stops when a view is closed without saving", async () => {
+        const { vscode, run, calls } = setup({ stubMode: false, invoke: answer("a();"), state: {} });
+        const running = run();
+        vscode.panels[0].dispose();
+        await running;
+        assert.strictEqual(calls.length, 0);
+        assert.strictEqual(vscode.panels.length, 1);
     });
 
-    test("an agent error (e.g. wrong API key) does not crash the command", async () => {
-        await setup({ invoke: () => { throw new Error("401"); } }).run();
-    }, /Cannot read properties of undefined/);
+    test("stub mode works without a profile and does not save a fake one", async () => {
+        const { vscode, context, run, decorations } = setup({ state: {} });
+        await run();
+        assert.ok(decorations.decorations.length > 0);
+        assert.strictEqual(vscode.panels.length, 0);
+        assert.strictEqual(context.globalState.get("userMind"), undefined);
+        assert.strictEqual(context.globalState.get("tarsConfiguration"), undefined);
+    });
+
+    test("an agent error (e.g. wrong API key) is shown and not cached", async () => {
+        const { vscode, run, calls } = setup({ invoke: () => { throw new Error("401"); } });
+        await run();
+        assert.match(vscode.messages.error[0], /401/);
+        await run();
+        assert.strictEqual(calls.length, 4);
+    });
 
     test("the configured provider reaches the agent", async () => {
         const { run, calls } = setup({ stubMode: false, invoke: answer("a();") });
         await run();
         assert.strictEqual(calls[0].llmType, "OpenAIModel");
+    });
+
+    test("outside stub mode the model is created with the saved configuration", async () => {
+        const created = [];
+        class FakeChatOpenAI {
+            constructor(options) { created.push(options); }
+            withStructuredOutput() {
+                return RunnableLambda.from(async () => ({ results: [{ text: "a();", description: "explained" }] }));
+            }
+        }
+        const { run, decorations } = setup({ stubMode: false, mocks: { "@langchain/openai": { ChatOpenAI: FakeChatOpenAI } } });
+        await run();
+        assert.deepStrictEqual([created[0].model, created[0].apiKey], ["gpt-4o", "sk-1"]);
+        assert.strictEqual(decorations.decorations.length, 1);
     });
 
     test("changing model does not reuse the explanations of the previous one", async () => {
@@ -145,9 +177,9 @@ suite("explainCodeCommand", () => {
     });
 
     test("decorations can still be toggled after a second run", async () => {
-        const { run, extensionState } = setup({ invoke: answer("a();") });
+        const { run, decorations } = setup({ invoke: answer("a();") });
         await run();
         await run();
-        assert.ok(extensionState.decorations.length > 0);
+        assert.ok(decorations.decorations.length > 0);
     });
 });

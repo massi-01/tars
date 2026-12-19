@@ -1,3 +1,7 @@
+const path = require("path");
+
+const ROOT = path.resolve(__dirname, "../../..");
+
 /**
  * Minimal in-memory replacement of the `vscode` module. It implements only what TARS uses
  * and records messages, panels and decorations so that tests can assert on them.
@@ -28,12 +32,14 @@ const SymbolKind = {
 function createVscodeMock({ settings = {} } = {}) {
     const messages = { info: [], warning: [], error: [] };
     const panels = [];
+    const output = [];
     const registeredCommands = {};
 
     return {
         Position,
         Range,
         SymbolKind,
+        Uri: { joinPath: (base, ...parts) => ({ fsPath: path.join(base.fsPath, ...parts) }) },
         ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3 },
         ViewColumn: { One: 1, Beside: -2 },
         window: {
@@ -43,12 +49,21 @@ function createVscodeMock({ settings = {} } = {}) {
             showWarningMessage: (m) => { messages.warning.push(m); },
             showErrorMessage: (m) => { messages.error.push(m); },
             createTextEditorDecorationType: (options) => ({ options }),
-            createWebviewPanel: (id, title) => {
+            createOutputChannel: () => ({ appendLine: (line) => { output.push(line); } }),
+            createWebviewPanel: (id, title, _column, options) => {
+                let onDispose = () => { };
                 const panel = {
                     id,
                     title,
+                    options,
+                    disposed: false,
+                    // like VS Code, dispose() notifies the listeners synchronously
+                    dispose: () => { panel.disposed = true; onDispose(); },
+                    onDidDispose: (listener) => { onDispose = listener; },
                     webview: {
                         html: "",
+                        cspSource: "csp-source",
+                        asWebviewUri: (uri) => uri.fsPath,
                         onDidReceiveMessage: (listener) => { panel.send = listener; }
                     }
                 };
@@ -75,6 +90,7 @@ function createVscodeMock({ settings = {} } = {}) {
         settings,
         messages,
         panels,
+        output,
         registeredCommands
     };
 }
@@ -114,6 +130,8 @@ function createContext(initialState = {}) {
     const state = new Map(Object.entries(initialState));
     return {
         subscriptions: [],
+        extensionUri: { fsPath: ROOT },
+        globalStorageUri: { fsPath: path.join(ROOT, "virtual-storage") },
         globalState: {
             get: (key) => state.get(key),
             update: async (key, value) => { state.set(key, value); }

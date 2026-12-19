@@ -1,31 +1,27 @@
 const vscode = require('vscode');
-const { agent } = require('../agent/agent');
 const { findConstructs, extractImportedConstructs } = require('../utils/constructsRetriever');
-const { getCachedExplanation, storeExplanation } = require('../utils/cache');
-const { defaultDecorationManager } = require('../utils/extensionUtils');
 const { runTomQuiz } = require('./tomCommand');
 const { configureTars } = require('./configureTarsCommand');
-const { retrieve } = require('../vectorDB/vectorRetriever');
 const { isStubMode } = require('../config/extensionConfig');
-const { ConfigService } = require('../services/configService');
-const { ProfileService } = require('../services/profileService');
-const { ExplanationService } = require('../services/explanationService');
+const { formatProfileForPrompt } = require('../services/profileService');
+const { logger } = require('../utils/logger');
+
+// Used in stub mode when nothing is configured. They are never saved.
+const STUB_CONFIG = { provider: 'stub', llmName: 'stub-model' };
+const STUB_PROFILE = { experience: 'Intermediate' };
 
 /**
- * Orchestrates configuration, user profile retrieval, code explanation generation,
- * and editor decoration rendering.
- * @param {vscode.ExtensionContext} context
+ * Explains the selected code, or the whole file, and shows the explanations in the editor.
+ * @param {object} services - see createServices in extension.js
  * @returns {Promise<void>}
  */
-async function explainCodeCommand(context) {
+async function explainCodeCommand(services) {
+    const { configService, profileService, explanationService, decorationManager } = services;
     const editor = vscode.window.activeTextEditor;
     if (!editor) return;
 
     const document = editor.document;
-    const agentInstance = agent.compile();
-
-    // Clean up existing decorations and reset decorated line indexes
-    defaultDecorationManager.clear(editor);
+    decorationManager.clear(editor);
 
     const stubMode = isStubMode();
     if (stubMode) {
@@ -34,36 +30,12 @@ async function explainCodeCommand(context) {
         );
     }
 
-    const configService = new ConfigService(context);
-    let config = configService.getConfig();
-    if (!config && stubMode) {
-        config = {
-            schemaVersion: 1,
-            provider: 'stub',
-            llmType: 'stub',
-            llmName: 'stub-model',
-            baseUrl: 'http://localhost:11434',
-            numCtx: 4096,
-            apiKey: null
-        };
-    }
-    if (!config) {
-        await configureTars(context);
-        config = configService.getConfig();
-        if (!config) return; // WebView chiusa senza salvare
-    }
-
-    const profileService = new ProfileService(context);
-    if (!profileService.hasProfile()) {
-        if (stubMode) {
-            await profileService.saveProfile({ experience: 'Intermediate', languages: [] });
-        } else {
-            await runTomQuiz(context);
-            if (!profileService.hasProfile()) return; // WebView chiusa senza salvare
-        }
-    }
-
-    const userMindString = `User profile:\n${profileService.getFormattedProfile()}`;
+    // If the user closes a view without saving there is nothing to explain
+    const config = configService.getConfig() || (stubMode ? STUB_CONFIG : await configureTars(services));
+    if (!config) return;
+    const profile = profileService.getProfile() || (stubMode ? STUB_PROFILE : await runTomQuiz(services));
+    if (!profile) return;
+    const userProfile = formatProfileForPrompt(profile);
 
     const selection = editor.selection;
     const hasSelection = selection && !selection.isEmpty;
@@ -89,26 +61,26 @@ async function explainCodeCommand(context) {
 
     const importedConstructs = await extractImportedConstructs(document);
 
-    const explanationService = new ExplanationService({
-        agentCompiled: agentInstance,
-        retrieveFn: retrieve,
-        getCachedFn: getCachedExplanation,
-        storeCacheFn: storeExplanation
-    });
-
     vscode.window.showInformationMessage('Starting Agent...');
     let elementIndex = 0;
 
     for (const construct of targets) {
-        const outputList = await explanationService.explainConstruct({
-            construct,
-            config,
-            userProfile: userMindString,
-            importedConstructs,
-            stubMode
-        });
+        let explanations;
+        try {
+            explanations = await explanationService.explainConstruct({
+                construct,
+                config,
+                userProfile,
+                importedConstructs,
+                stubMode
+            });
+        } catch (error) {
+            logger.error('agent', error.message);
+            vscode.window.showErrorMessage(`Error during Agent execution: ${error.message}`);
+            continue;
+        }
 
-        for (const element of outputList) {
+        for (const element of explanations) {
             elementIndex += 1;
             const matchText = element.text;
             const rawText = document.getText(construct.range).replace(/\s+/g, ' ').trim();
@@ -118,7 +90,7 @@ async function explainCodeCommand(context) {
                 if (element.description === 'No exp') {
                     element.description = '   ';
                 }
-                defaultDecorationManager.decorateExplanation(
+                decorationManager.decorateExplanation(
                     editor,
                     document,
                     element,

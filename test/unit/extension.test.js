@@ -16,7 +16,7 @@ suite("extension", () => {
         const { vscode, context } = activate();
         const declared = manifest.contributes.commands.map(c => c.command).sort();
         assert.deepStrictEqual(Object.keys(vscode.registeredCommands).sort(), declared);
-        assert.strictEqual(context.subscriptions.length, declared.length);
+        assert.strictEqual(context.subscriptions.length, declared.length + 1); // + output channel
     });
 
     test("each command runs its own feature", async () => {
@@ -27,17 +27,12 @@ suite("extension", () => {
         await run("tars.help-command");
         assert.match(lastMessage(), /Tars Help/);
 
-        const tomPromise = run("tars.tom");
-        await vscode.panels[0].send({ type: "saveConfig", value: { experience: "Expert" } });
-        await tomPromise;
-
-        const configPromise = run("tars.configure-tars");
-        await vscode.panels[1].send({
-            type: "modelConfig",
-            value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" }
-        });
-        await configPromise;
-
+        const quiz = run("tars.tom");
+        vscode.panels[0].send({ type: "saveConfig", value: { experience: "Expert" } });
+        await quiz;
+        const configuration = run("tars.configure-tars");
+        vscode.panels[1].send({ type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" } });
+        await configuration;
         assert.deepStrictEqual(vscode.panels.map(p => p.title), ["Theory Of Mind Profiler", "TARS Configuration"]);
 
         await run("tars.flush");
@@ -50,11 +45,9 @@ suite("extension", () => {
         await run("tars.show-tars-config");
         assert.match(lastMessage(), /No TARS configuration/);
 
-        await context.globalState.update("userMind", { schemaVersion: 1, experience: "Intermediate" });
         await run("tars.explain-code");
         assert.strictEqual(lastMessage(), "Task Completed!");
 
         await run("tars.flushDB");
-        assert.deepStrictEqual(await run("tars.retrieve"), []);
     });
 });
