@@ -10,21 +10,9 @@ suite("extensionUtils", () => {
 
     function decorate(text, matchText, description = "one two three four") {
         const document = createDocument(text);
-        return load().decorateExplanation(createEditor(document), document, { description }, 1, matchText);
+        return new (load().DecorationManager)().decorateExplanation(createEditor(document), document, { description }, 1, matchText);
     }
     const linesOf = (decorations) => decorations.map(d => d.range.start.line);
-
-    test("normalizeOutputStructure always returns an array", () => {
-        const { normalizeOutputStructure } = load();
-        assert.deepStrictEqual(normalizeOutputStructure([1]), [1]);
-        assert.deepStrictEqual(normalizeOutputStructure({ a: 1 }), [{ a: 1 }]);
-        assert.deepStrictEqual(normalizeOutputStructure(undefined), []);
-        assert.deepStrictEqual(normalizeOutputStructure(null), []);
-    });
-
-    test("getMaxLineLength considers only the given lines", () => {
-        assert.strictEqual(load().getMaxLineLength(createDocument("123456\n12\n1234"), 1, 2), 4);
-    });
 
     test("spreads the explanation over the matched lines, aligned in a column", () => {
         const decorations = decorate("start();\nfoo();\nlonger();", "foo();\nlonger();");
@@ -49,10 +37,14 @@ suite("extensionUtils", () => {
 
     test("uses a text color readable in the current theme", () => {
         const vscode = createVscodeMock();
-        const { createDecorationType } = load(vscode);
-        assert.strictEqual(createDecorationType("t", "red").options.after.color, "gray");
+        const { DecorationManager } = load(vscode);
+        const document = createDocument("a();");
+        const color = () => new DecorationManager()
+            .decorateExplanation(createEditor(document), document, { description: "d" }, 1, "a();")[0].type.options.after.color;
+
+        assert.strictEqual(color(), "gray");
         vscode.window.activeColorTheme.kind = vscode.ColorThemeKind.Light;
-        assert.strictEqual(createDecorationType("t", "red").options.after.color, "black");
+        assert.strictEqual(color(), "black");
     });
 
     knownBug("decorates the right line when the document starts with a blank line", () => {
@@ -64,8 +56,8 @@ suite("extensionUtils", () => {
         const script = `
             const { loadModule } = require("./test/unit/helpers/loadModule");
             const { createVscodeMock, createDocument } = require("./test/unit/helpers/vscodeMock");
-            loadModule("src/utils/extensionUtils.js", { vscode: createVscodeMock() })
-                .decorateExplanation({ setDecorations() {} }, createDocument("a();"), { description: "d" }, 1, "");`;
+            const { DecorationManager } = loadModule("src/utils/extensionUtils.js", { vscode: createVscodeMock() });
+            new DecorationManager().decorateExplanation({ setDecorations() {} }, createDocument("a();"), { description: "d" }, 1, "");`;
         const { status } = spawnSync(process.execPath, ["--max-old-space-size=64", "-e", script], {
             cwd: path.resolve(__dirname, "../.."), timeout: 10000
         });
@@ -76,27 +68,32 @@ suite("extensionUtils", () => {
 suite("toggleDecorations", () => {
     function setup() {
         const vscode = createVscodeMock();
-        const [{ toggleDecorations }, { extensionState }] = loadModules(
+        const [{ toggleDecorations }, { DecorationManager }] = loadModules(
             ["src/commands/toggleDecorationsCommand.js", "src/utils/extensionUtils.js"], { vscode });
-        const editor = vscode.window.activeTextEditor = createEditor(createDocument("a();"));
-        return { toggleDecorations, extensionState, editor };
+        const document = createDocument("a();");
+        const editor = vscode.window.activeTextEditor = createEditor(document);
+        const decorationManager = new DecorationManager();
+        return { decorationManager, document, editor, toggle: () => toggleDecorations({ decorationManager }) };
     }
 
-    test("hides and then restores the decorations", () => {
-        const { toggleDecorations, extensionState, editor } = setup();
-        extensionState.decorations = [{ type: "t", range: "r" }];
+    test("hides, restores and clears the decorations", () => {
+        const { decorationManager, document, editor, toggle } = setup();
+        const [{ type, range }] = decorationManager.decorateExplanation(editor, document, { description: "d" }, 1, "a();");
+        editor.applied.length = 0;
 
-        toggleDecorations();
-        assert.strictEqual(extensionState.decorationsVisible, false);
-        toggleDecorations();
-        assert.strictEqual(extensionState.decorationsVisible, true);
-        assert.deepStrictEqual(editor.applied, [{ type: "t", ranges: [] }, { type: "t", ranges: ["r"] }]);
+        toggle();
+        assert.strictEqual(decorationManager.decorationsVisible, false);
+        toggle();
+        assert.strictEqual(decorationManager.decorationsVisible, true);
+        decorationManager.clear(editor);
+        assert.deepStrictEqual(decorationManager.decorations, []);
+        assert.deepStrictEqual(editor.applied, [{ type, ranges: [] }, { type, ranges: [range] }, { type, ranges: [] }]);
     });
 
     test("does nothing without decorations", () => {
-        const { toggleDecorations, extensionState, editor } = setup();
-        toggleDecorations();
-        assert.strictEqual(extensionState.decorationsVisible, true);
+        const { decorationManager, editor, toggle } = setup();
+        toggle();
+        assert.strictEqual(decorationManager.decorationsVisible, true);
         assert.deepStrictEqual(editor.applied, []);
     });
 });

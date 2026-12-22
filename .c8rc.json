@@ -1,7 +1,6 @@
 {
   "all": true,
   "include": ["extension.js", "src/**/*.js"],
-  "exclude": ["src/agent/myCustomChatModel.js", "src/utils/stringUtils.js"],
   "reporter": ["text", "html"],
   "check-coverage": true,
   "lines": 80,

@@ -1,11 +1,10 @@
 const assert = require("assert");
-const { loadModule, loadModules } = require("./helpers/loadModule");
-const { createVscodeMock } = require("./helpers/vscodeMock");
+const { loadModule } = require("./helpers/loadModule");
 
 const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+const { StubEmbeddings } = loadModule("src/stubs/stubEmbeddings.js", {});
 
 suite("stubEmbeddings", () => {
-    const { StubEmbeddings } = loadModule("src/stubs/stubEmbeddings.js", {});
     const embeddings = new StubEmbeddings();
 
     test("produces deterministic, normalized vectors", async () => {
@@ -27,51 +26,55 @@ suite("stubEmbeddings", () => {
 
 suite("embeddingsModel", () => {
     class FakeOllama {
-        async embedQuery() { return ["ollama"]; }
-        async embedDocuments() { return [["ollama"]]; }
+        constructor(options) { this.options = options; }
+        async embedQuery() { return [this.options.baseUrl]; }
+        async embedDocuments() { return [[this.options.baseUrl]]; }
     }
 
-    test("follows tars.stubMode at every call", async () => {
-        const vscode = createVscodeMock({ settings: { "tars.stubMode": false } });
-        const { embeddings } = loadModule("src/vectorDB/embeddingsModel.js", {
-            vscode, "@langchain/ollama": { OllamaEmbeddings: FakeOllama }
+    test("follows stub mode and Ollama address at every call", async () => {
+        const { ConfigurableEmbeddings } = loadModule("src/vectorDB/embeddingsModel.js", {
+            "@langchain/ollama": { OllamaEmbeddings: FakeOllama }
         });
-        assert.deepStrictEqual(await embeddings.embedQuery("a"), ["ollama"]);
-        assert.deepStrictEqual(await embeddings.embedDocuments(["a"]), [["ollama"]]);
+        let stubMode = false;
+        let baseUrl = "http://a";
+        const embeddings = new ConfigurableEmbeddings({ isStubMode: () => stubMode, getBaseUrl: () => baseUrl });
+        assert.deepStrictEqual(await embeddings.embedQuery("x"), ["http://a"]);
 
-        vscode.settings["tars.stubMode"] = true;
-        assert.strictEqual((await embeddings.embedQuery("a")).length, 256);
+        baseUrl = "http://b";
+        assert.deepStrictEqual(await embeddings.embedDocuments(["x"]), [["http://b"]]);
+
+        stubMode = true;
+        assert.strictEqual((await embeddings.embedQuery("x")).length, 256);
     });
 });
 
-suite("vectorStore and vectorRetriever", () => {
-    const load = (stubMode, extra = {}) => loadModules(
-        ["src/vectorDB/vectorStore.js", "src/vectorDB/vectorRetriever.js"],
-        { vscode: createVscodeMock({ settings: { "tars.stubMode": stubMode } }), ...extra }
-    );
+suite("ragService", () => {
+    const { RagService } = loadModule("src/services/ragService.js", {});
+    const documents = (...texts) => texts.map(pageContent => ({ pageContent, metadata: {} }));
 
-    test("retrieves at most three documents, the most similar first", async () => {
-        const [store, { retrieve }] = load(true);
-        await store.addDocuments(["user login", "cart total", "send email", "print page"]
-            .map(pageContent => ({ pageContent, metadata: {} })));
-
-        const results = await retrieve("cart total");
+    test("retrieves a limited number of chunks, the most similar first", async () => {
+        const rag = new RagService({ embeddings: new StubEmbeddings() });
+        await rag.addDocuments(documents("user login", "cart total", "send email", "print page"));
+        const results = await rag.retrieve("cart total");
         assert.strictEqual(results.length, 3);
-        assert.strictEqual(results[0][0].pageContent, "cart total");
+        assert.strictEqual(results[0], "cart total");
     });
 
-    test("flushDB removes every document", async () => {
-        const [store, { retrieve }] = load(true);
-        await store.addDocuments([{ pageContent: "cart", metadata: {} }]);
-        store.flushDB();
-        assert.deepStrictEqual(await retrieve("cart"), []);
+    test("the number of chunks is configurable", async () => {
+        const rag = new RagService({ embeddings: new StubEmbeddings(), maxResults: 1 });
+        await rag.addDocuments(documents("a", "b"));
+        assert.deepStrictEqual(await rag.retrieve("b"), ["b"]);
     });
 
-    test("retrieve returns an empty list when the embedding service is down", async () => {
-        class DownOllama {
-            async embedQuery() { throw new Error("ECONNREFUSED"); }
-        }
-        const [, { retrieve }] = load(false, { "@langchain/ollama": { OllamaEmbeddings: DownOllama } });
-        assert.deepStrictEqual(await retrieve("cart"), []);
+    test("flush removes every document", async () => {
+        const rag = new RagService({ embeddings: new StubEmbeddings() });
+        await rag.addDocuments(documents("cart"));
+        rag.flush();
+        assert.deepStrictEqual(await rag.retrieve("cart"), []);
+    });
+
+    test("returns an empty list when the embedding service is down", async () => {
+        const embeddings = { embedQuery: async () => { throw new Error("ECONNREFUSED"); } };
+        assert.deepStrictEqual(await new RagService({ embeddings }).retrieve("cart"), []);
     });
 });

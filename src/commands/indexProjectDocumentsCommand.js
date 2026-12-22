@@ -2,11 +2,9 @@ const vscode = require("vscode");
 const { DirectoryLoader } = require("langchain/document_loaders/fs/directory");
 const { PDFLoader } = require("@langchain/community/document_loaders/fs/pdf");
 const { RecursiveCharacterTextSplitter } = require("@langchain/textsplitters");
-const path = require("path");
-const { addDocuments } = require("../vectorDB/vectorStore.js")
 
 
-async function indexProjectCommand(context) {
+async function indexProjectCommand({ ragService }) {
     const rootPath = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || ".";
     // const collectionName = path.basename(rootPath); keep this line for Chroma DB migration
 
@@ -35,7 +33,7 @@ const cleanedDocs = splitDocs
   })
   .filter(doc => doc.pageContent.length > 0);
     try {
-        await addDocuments(cleanedDocs);
+        await ragService.addDocuments(cleanedDocs);
     } catch (error) {
         vscode.window.showErrorMessage(error)
         console.log(error)

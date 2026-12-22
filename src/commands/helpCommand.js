@@ -1,10 +1,9 @@
 const vscode = require('vscode');
 
 /**
- * Tars configuration command
- * @param {vscode.ExtensionContext} context
+ * Shows the available commands
  */
-function helpCommand(context) {
+function helpCommand() {
     vscode.window.showInformationMessage(
         `🤖 Tars Help:
 - "Configure Tars": Set up your API key, model, and other configuration options.

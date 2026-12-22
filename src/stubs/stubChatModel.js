@@ -101,12 +101,14 @@ function buildStubResponse(state) {
 }
 
 /**
- * Returns a Runnable that replaces `ChatOpenAI.withStructuredOutput(...)` in the planner node.
+ * Returns a replacement of the chat model used by the planner node.
  * The prompt is still formatted upstream in the chain, so prompt construction is exercised too.
  * @param {object} state - the agent state
  */
-function createStubPlannerModel(state) {
-    return RunnableLambda.from(async () => buildStubResponse(state));
+function createStubChatModel(state) {
+    return {
+        withStructuredOutput: () => RunnableLambda.from(async () => buildStubResponse(state))
+    };
 }
 
-module.exports = { createStubPlannerModel, buildStubResponse };
+module.exports = { createStubChatModel, buildStubResponse };

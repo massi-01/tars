@@ -12,10 +12,9 @@ suite("indexProjectDocumentsCommand", () => {
         const { indexProjectCommand } = loadModule("src/commands/indexProjectDocumentsCommand.js", {
             vscode,
             "langchain/document_loaders/fs/directory": { DirectoryLoader: FakeDirectoryLoader },
-            "@langchain/community/document_loaders/fs/pdf": {},
-            "../vectorDB/vectorStore.js": { addDocuments }
+            "@langchain/community/document_loaders/fs/pdf": {}
         });
-        await indexProjectCommand();
+        await indexProjectCommand({ ragService: { addDocuments } });
         return vscode.messages;
     }
 

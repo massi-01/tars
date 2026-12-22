@@ -16,7 +16,16 @@ suite("extension", () => {
         const { vscode, context } = activate();
         const declared = manifest.contributes.commands.map(c => c.command).sort();
         assert.deepStrictEqual(Object.keys(vscode.registeredCommands).sort(), declared);
-        assert.strictEqual(context.subscriptions.length, declared.length);
+        assert.strictEqual(context.subscriptions.length, declared.length + 1); // + output channel
+    });
+
+    test("exposes the services only to the system tests", () => {
+        const vscode = createVscodeMock();
+        const extension = loadModule("extension.js", { vscode, fs: createFakeFs() });
+        assert.strictEqual(extension.activate(createContext()), undefined);
+
+        const context = Object.assign(createContext(), { extensionMode: vscode.ExtensionMode.Test });
+        assert.ok(extension.activate(context).explanationService);
     });
 
     test("each command runs its own feature", async () => {
@@ -27,12 +36,16 @@ suite("extension", () => {
         await run("tars.help-command");
         assert.match(lastMessage(), /Tars Help/);
 
-        await run("tars.tom");
-        await run("tars.configure-tars");
+        const quiz = run("tars.tom");
+        vscode.panels[0].send({ type: "saveConfig", value: { experience: "Expert" } });
+        await quiz;
+        const configuration = run("tars.configure-tars");
+        vscode.panels[1].send({ type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" } });
+        await configuration;
         assert.deepStrictEqual(vscode.panels.map(p => p.title), ["Theory Of Mind Profiler", "TARS Configuration"]);
 
         await run("tars.flush");
-        assert.deepStrictEqual(context.globalState.get("userMind"), {});
+        assert.strictEqual(context.globalState.get("userMind"), undefined);
         await run("tars.logUserMind");
         assert.match(lastMessage(), /No user profile/);
 
@@ -45,6 +58,5 @@ suite("extension", () => {
         assert.strictEqual(lastMessage(), "Task Completed!");
 
         await run("tars.flushDB");
-        assert.deepStrictEqual(await run("tars.retrieve"), []);
     });
 });

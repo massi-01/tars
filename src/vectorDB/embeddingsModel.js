@@ -1,26 +1,28 @@
 const { OllamaEmbeddings } = require("@langchain/ollama");
 const { Embeddings } = require("@langchain/core/embeddings");
 const { StubEmbeddings } = require("../stubs/stubEmbeddings.js");
-const { isStubMode } = require("../config/extensionConfig.js");
-
-const ollamaEmbeddings = new OllamaEmbeddings({
-    model: "mxbai-embed-large:335m-v1-fp16",
-    baseUrl: "http://localhost:11434",
-});
-
-const stubEmbeddings = new StubEmbeddings();
+const { EMBEDDING_MODEL } = require("../config/constants.js");
 
 /**
- * Delegates to the stub or to Ollama depending on `tars.stubMode`,
- * evaluated at every call so the setting can be changed without reloading.
+ * Delegates to the stub or to Ollama. The settings are read at every call,
+ * so they can be changed without reloading the extension.
  */
 class ConfigurableEmbeddings extends Embeddings {
-    constructor() {
+    /**
+     * @param {object} deps
+     * @param {() => boolean} deps.isStubMode
+     * @param {() => string} deps.getBaseUrl - address of the Ollama server
+     */
+    constructor({ isStubMode, getBaseUrl }) {
         super({});
+        this.isStubMode = isStubMode;
+        this.getBaseUrl = getBaseUrl;
     }
 
     current() {
-        return isStubMode() ? stubEmbeddings : ollamaEmbeddings;
+        return this.isStubMode()
+            ? new StubEmbeddings()
+            : new OllamaEmbeddings({ model: EMBEDDING_MODEL, baseUrl: this.getBaseUrl() });
     }
 
     embedDocuments(documents) {
@@ -32,8 +34,4 @@ class ConfigurableEmbeddings extends Embeddings {
     }
 }
 
-const embeddings = new ConfigurableEmbeddings();
-
-module.exports = {
-    embeddings
-}
+module.exports = { ConfigurableEmbeddings };
