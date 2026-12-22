@@ -150262,6 +150262,10 @@ var require_cacheService = __commonJS({
       get(key) {
         return this.load().get(key);
       }
+      clear() {
+        this.entries = /* @__PURE__ */ new Map();
+        fs.rmSync(this.cachePath, { force: true });
+      }
       set(key, explanations) {
         this.load().set(key, explanations);
         fs.mkdirSync(this.storageDir, { recursive: true });
@@ -151016,6 +151020,7 @@ function activate(context) {
   for (const [name, callback] of Object.entries(commands)) {
     context.subscriptions.push(vscode.commands.registerCommand(name, callback));
   }
+  return context.extensionMode === vscode.ExtensionMode.Test ? services : void 0;
 }
 function deactivate() {
 }

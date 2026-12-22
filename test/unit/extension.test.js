@@ -19,6 +19,15 @@ suite("extension", () => {
         assert.strictEqual(context.subscriptions.length, declared.length + 1); // + output channel
     });
 
+    test("exposes the services only to the system tests", () => {
+        const vscode = createVscodeMock();
+        const extension = loadModule("extension.js", { vscode, fs: createFakeFs() });
+        assert.strictEqual(extension.activate(createContext()), undefined);
+
+        const context = Object.assign(createContext(), { extensionMode: vscode.ExtensionMode.Test });
+        assert.ok(extension.activate(context).explanationService);
+    });
+
     test("each command runs its own feature", async () => {
         const { vscode, context } = activate();
         const run = (name) => vscode.registeredCommands[name]();

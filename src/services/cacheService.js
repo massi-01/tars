@@ -36,6 +36,11 @@ class CacheService {
         return this.load().get(key);
     }
 
+    clear() {
+        this.entries = new Map();
+        fs.rmSync(this.cachePath, { force: true });
+    }
+
     set(key, explanations) {
         this.load().set(key, explanations);
         fs.mkdirSync(this.storageDir, { recursive: true });

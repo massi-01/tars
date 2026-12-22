@@ -86,11 +86,11 @@
     "package": "node esbuild.js --production",
     "lint": "eslint .",
     "pretest": "npm run lint",
-    "test": "npm run test:coverage && npm run test:integration",
+    "test": "npm run test:coverage && npm run test:system",
     "test:unit": "mocha",
     "test:coverage": "c8 mocha",
-    "pretest:integration": "npm run compile",
-    "test:integration": "vscode-test"
+    "pretest:system": "npm run compile",
+    "test:system": "vscode-test"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",

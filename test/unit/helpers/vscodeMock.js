@@ -40,6 +40,7 @@ function createVscodeMock({ settings = {} } = {}) {
         Range,
         SymbolKind,
         Uri: { joinPath: (base, ...parts) => ({ fsPath: path.join(base.fsPath, ...parts) }) },
+        ExtensionMode: { Production: 1, Development: 2, Test: 3 },
         ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3 },
         ViewColumn: { One: 1, Beside: -2 },
         window: {

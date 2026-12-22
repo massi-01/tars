@@ -61,6 +61,7 @@ function createServices(context) {
 
 /**
  * @param {vscode.ExtensionContext} context
+ * @returns {object|undefined} the services, only when running the system tests
  */
 function activate(context) {
     const channel = vscode.window.createOutputChannel('TARS');
@@ -89,6 +90,8 @@ function activate(context) {
     for (const [name, callback] of Object.entries(commands)) {
         context.subscriptions.push(vscode.commands.registerCommand(name, callback));
     }
+
+    return context.extensionMode === vscode.ExtensionMode.Test ? services : undefined;
 }
 
 function deactivate() { }

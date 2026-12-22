@@ -93,6 +93,18 @@ Complete the Theory of Mind quiz (`TARS: Theory Of Mind Profiler`) before runnin
 
 ---
 
+## 🧪 Testing
+
+| Command | What it runs |
+|---|---|
+| `npm test` | Linter, unit tests with coverage (minimum 80%) and system tests |
+| `npm run test:unit` | Unit tests only, in plain Node with a mocked `vscode` module (`test/unit`) |
+| `npm run test:system` | System tests: the extension runs in a real VS Code on the sample project in `test/system/workspace` |
+
+The manual system tests (WebViews, real LLM, packaging) are described in [docs/system-test-plan.md](docs/system-test-plan.md).
+
+---
+
 ## 🧠 What is Theory of Mind + Perspective Taking?
 
 TARS uses a **Theory of Mind (ToM)** mechanism to model you as a user:  

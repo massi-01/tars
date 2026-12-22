@@ -9,7 +9,8 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Added
 
 - Stub mode (`tars.stubMode`) to run TARS without an OpenAI API key or Ollama.
-- Unit and integration tests, with a minimum coverage of 80%.
+- Unit tests, with a minimum coverage of 80%, and system tests on a sample project.
+- Manual system test plan in `docs/system-test-plan.md`.
 
 ### Changed
 
