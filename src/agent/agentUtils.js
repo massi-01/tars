@@ -29,6 +29,52 @@ function cleanLLMAnswer(LLMAnswer, programmingLanguage = "") {
     return responseString
 }
 
+function parseJsonFromResponse(content) {
+    const textContent = Array.isArray(content)
+        ? content.map(part => typeof part === "string" ? part : part?.text ?? "").join("")
+        : content?.toString?.() ?? "";
+    const text = cleanLLMAnswer(textContent).trim();
+    try {
+        return JSON.parse(text);
+    } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+    }
+
+    for (let start = 0; start < text.length; start++) {
+        if (text[start] !== "{" && text[start] !== "[") continue;
+        const closing = [];
+        let inString = false;
+        let escaped = false;
+        for (let end = start; end < text.length; end++) {
+            const character = text[end];
+            if (inString) {
+                if (escaped) escaped = false;
+                else if (character === "\\") escaped = true;
+                else if (character === '"') inString = false;
+                continue;
+            }
+            if (character === '"') {
+                inString = true;
+            } else if (character === "{") {
+                closing.push("}");
+            } else if (character === "[") {
+                closing.push("]");
+            } else if (character === "}" || character === "]") {
+                if (closing.pop() !== character) break;
+                if (closing.length === 0) {
+                    try {
+                        return JSON.parse(text.slice(start, end + 1));
+                    } catch (error) {
+                        if (!(error instanceof SyntaxError)) throw error;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    throw new SyntaxError("The model response did not contain valid JSON.");
+}
+
 function extractUsedConstructs(inputCode, importedConstructs) {
     const usedCodes = [];
 
@@ -45,5 +91,6 @@ function extractUsedConstructs(inputCode, importedConstructs) {
 module.exports = {
     doubleBraces: escapeCurlyBraces,
     cleanLLMAnswer,
+    parseJsonFromResponse,
     extractUsedConstructs
 }

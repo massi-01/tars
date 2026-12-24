@@ -6,3 +6,4 @@ button { margin-top: 25px; padding: 12px; background-color: #007acc; color: whit
 button:hover { background-color: #005fa3; }
 .container { max-width: 500px; margin: auto; }
 .description { font-size: 12px; color: #bbbbbb; margin-top: 5px; }
+section { margin-top: 5px; }

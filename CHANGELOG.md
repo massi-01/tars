@@ -9,6 +9,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 ### Added
 
 - Stub mode (`tars.stubMode`) to run TARS without an OpenAI API key or Ollama.
+- Ollama provider with configurable host, installed-model discovery, model download and local chat inference.
+- Ollama support for PDF RAG embeddings, batch indexing, progress logs and oversized-query truncation.
+- Per-construct Ollama/OpenAI inference timing in the TARS output channel.
 - Unit tests, with a minimum coverage of 80%, and system tests on a sample project.
 - Manual system test plan in `docs/system-test-plan.md`.
 

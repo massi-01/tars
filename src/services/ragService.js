@@ -25,6 +25,10 @@ class RagService {
      * when the embedding service is not available (explanations work without RAG)
      */
     async retrieve(query) {
+        if (this.vectorStore.memoryVectors.length === 0) {
+            logger.info('retriever', 'No indexed documents; skipping RAG retrieval.');
+            return [];
+        }
         try {
             const results = await this.vectorStore.similaritySearchWithScore(query, this.maxResults);
             return results.map(([document]) => document.pageContent);

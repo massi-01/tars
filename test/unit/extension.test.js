@@ -12,6 +12,12 @@ suite("extension", () => {
         return { vscode, context };
     }
 
+    test("activates after startup so contributed commands are registered", () => {
+        assert.ok(manifest.activationEvents.includes("onStartupFinished"));
+        const { vscode } = activate();
+        assert.ok(vscode.registeredCommands["tars.configure-tars"]);
+    });
+
     test("registers exactly the commands declared in package.json", () => {
         const { vscode, context } = activate();
         const declared = manifest.contributes.commands.map(c => c.command).sort();

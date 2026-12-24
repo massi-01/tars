@@ -1,4 +1,5 @@
 const assert = require("assert");
+const { Readable } = require("stream");
 const { RunnableLambda } = require("@langchain/core/runnables");
 const { loadModule } = require("./helpers/loadModule");
 
@@ -6,15 +7,18 @@ suite("agent", () => {
     /** Runs the agent with a fake model that answers with `respond()`. */
     function setup(respond) {
         const { createAgent } = loadModule("src/agent/agent.js", {});
-        const calls = { states: [], prompts: [] };
+        const calls = { states: [], prompts: [], outputOptions: [] };
         const agent = createAgent({
             createModel: async (state) => {
                 calls.states.push(state);
                 return {
-                    withStructuredOutput: () => RunnableLambda.from(async (prompt) => {
-                        calls.prompts.push(prompt.toString());
-                        return respond();
-                    })
+                    withStructuredOutput: (_schema, options) => {
+                        calls.outputOptions.push(options);
+                        return RunnableLambda.from(async (prompt) => {
+                            calls.prompts.push(prompt.toString());
+                            return respond();
+                        });
+                    }
                 };
             }
         });
@@ -34,14 +38,23 @@ suite("agent", () => {
     };
 
     test("gives the whole configuration to the model and parses the answer", async () => {
-        const { run, calls } = setup(() => ({ results: [{ text: "  a()", description: "d" }, {}] }));
+        const { run, calls } = setup(() => ({
+            results: [
+                { text: "  a()", description: "d" },
+                { text: " b()", description: "e" }
+            ]
+        }));
         const result = await run(state);
 
         for (const key of ["modelName", "llmType", "llmAPI", "baseUrl", "numCtx"]) {
             assert.strictEqual(calls.states[0][key], state[key], key);
         }
+        assert.deepStrictEqual(calls.outputOptions[0], { strict: true });
         assert.strictEqual(result.syntaxCheckMessage, "OK");
-        assert.deepStrictEqual(result.outputStructure, [{ text: "a()", description: "d" }, { text: "", description: "" }]);
+        assert.deepStrictEqual(result.outputStructure, [
+            { text: "a()", description: "d" },
+            { text: "b()", description: "e" }
+        ]);
     });
 
     test("the prompt contains profile, code, documentation and only the used constructs", async () => {
@@ -60,6 +73,26 @@ suite("agent", () => {
         assert.ok(!calls.prompts[0].includes("## Documentation Context"));
     });
 
+    test("uses Ollama JSON schema mode and parses a JSON response wrapped in prose", async () => {
+        const raw = 'Result:\n```json\n{"results":[{"text":"f()","description":"Explains f"}]}\n```';
+        const { run, calls } = setup(() => ({ parsed: null, raw: { content: raw } }));
+        const result = await run({ ...state, llmType: "OllamaModel" });
+
+        assert.deepStrictEqual(calls.outputOptions[0], { method: "jsonSchema", includeRaw: true });
+        for (const expected of [state.userProfile, "DOC {context}", "SUM_SOURCE", "Copy each snippet exactly"]) {
+            assert.ok(calls.prompts[0].includes(expected), `missing from local prompt: ${expected}`);
+        }
+        assert.deepStrictEqual(result.outputStructure, [{ text: "f()", description: "Explains f" }]);
+    });
+
+    test("rejects Ollama fallback JSON that does not match the output schema", async () => {
+        const { run } = setup(() => ({
+            parsed: null,
+            raw: { content: '{"results":[{"text":7,"description":"wrong type"}]}' }
+        }));
+        await assert.rejects(run({ ...state, llmType: "OllamaModel" }), /invalid explanation structure/);
+    });
+
     test("propagates model errors", async () => {
         const { run } = setup(() => { throw new Error("401 invalid key"); });
         await assert.rejects(run(state), /401 invalid key/);
@@ -68,7 +101,11 @@ suite("agent", () => {
 
 suite("llmFactory", () => {
     class FakeChat {
-        constructor(options) { this.options = options; }
+        constructor(options) {
+            this.options = options;
+            this.client = { fetch: async () => ({}) };
+        }
+        invocationParams(options) { return { ...options, temperature: this.options.temperature }; }
     }
     const load = (fetch) => loadModule("src/agent/llmFactory.js", {
         "@langchain/openai": { ChatOpenAI: FakeChat }, "@langchain/ollama": { ChatOllama: FakeChat }, "node-fetch": fetch
@@ -87,26 +124,69 @@ suite("llmFactory", () => {
     });
 
     suite("ollama", () => {
-        function setup({ installed = [], failing } = {}) {
+        function setup({ installed = [], failing, pullError, chatResponse } = {}) {
             const urls = [];
-            const factory = load(async (url) => {
+            const factory = load(async (url, options) => {
                 urls.push(url);
                 if (failing === "network") throw new Error("ECONNREFUSED");
-                return { ok: !(failing && url.endsWith(failing)), status: 500, json: async () => ({ models: installed.map(name => ({ name })) }) };
+                if (url.endsWith("/api/chat") && chatResponse) return chatResponse(url, options);
+                return {
+                    ok: !(failing && url.endsWith(failing)),
+                    status: 500,
+                    json: async () => url.endsWith("/api/pull") && pullError
+                        ? { error: pullError }
+                        : { models: installed.map(name => ({ name })) }
+                };
             });
             const messages = [];
             const create = () => factory.createLLM("OllamaModel", {
                 modelName: "qwen", baseUrl: "http://host", numCtx: 2048, notify: (m) => messages.push(m)
             });
-            return { create, urls, messages };
+            return { create, factory, urls, messages };
         }
 
         test("uses an installed model with the given host and context size", async () => {
             const { create, urls, messages } = setup({ installed: ["qwen"] });
-            const { options } = await create();
+            const model = await create();
+            const { options } = model;
             assert.deepStrictEqual([options.model, options.baseUrl, options.numCtx], ["qwen", "http://host", 2048]);
+            assert.deepStrictEqual(model.invocationParams({ format: "json" }), { format: "json", temperature: 0, think: false });
             assert.deepStrictEqual(urls, ["http://host/api/tags"]);
             assert.deepStrictEqual(messages, []);
+        });
+
+        test("uses the Node HTTP client and exposes Ollama response bodies as web streams", async () => {
+            let requestOptions;
+            const { create } = setup({
+                installed: ["qwen"],
+                chatResponse: (_url, options) => {
+                    requestOptions = options;
+                    return {
+                        ok: true,
+                        status: 200,
+                        statusText: "OK",
+                        headers: { get: () => "application/json" },
+                        body: Readable.from([Buffer.from('{"message":{"content":"ok"}}\n')]),
+                        text: async () => "",
+                        json: async () => ({})
+                    };
+                }
+            });
+            const model = await create();
+            const response = await model.client.fetch("http://host/api/chat", { method: "POST" });
+            const reader = response.body.getReader();
+            const { value, done } = await reader.read();
+
+            assert.strictEqual(requestOptions.timeout, 120000);
+            assert.strictEqual(done, false);
+            assert.match(new TextDecoder().decode(value), /"content":"ok"/);
+        });
+
+        test("lists installed model names for the configuration view", async () => {
+            const { factory, urls } = setup({ installed: ["qwen:8b", "llama3:latest"] });
+            const models = await factory.listModels("OllamaModel", { baseUrl: "http://host/" });
+            assert.deepStrictEqual(models, ["qwen:8b", "llama3:latest"]);
+            assert.deepStrictEqual(urls, ["http://host/api/tags"]);
         });
 
         test("downloads a missing model and reports the progress", async () => {
@@ -118,7 +198,17 @@ suite("llmFactory", () => {
 
         test("reports connection and download errors", async () => {
             await assert.rejects(setup({ failing: "network" }).create(), /not reachable.*ECONNREFUSED/);
+            await assert.rejects(setup({ failing: "/api/tags" }).create(), /api\/tags \(status 500\)/);
             await assert.rejects(setup({ failing: "/api/pull" }).create(), /api\/pull \(status 500\)/);
+            const { create, messages } = setup({ pullError: "model not found" });
+            await assert.rejects(create(), /could not download.*model not found/);
+            assert.strictEqual(messages.some(message => /successfully downloaded/.test(message)), false);
+        });
+
+        test("rejects malformed or unsafe host URLs", async () => {
+            const { factory } = setup();
+            await assert.rejects(factory.listModels("OllamaModel", { baseUrl: "file:///tmp/ollama" }), /valid HTTP or HTTPS URL/);
+            await assert.rejects(factory.listModels("OllamaModel", { baseUrl: "http://user:pass@host" }), /without credentials/);
         });
     });
 });

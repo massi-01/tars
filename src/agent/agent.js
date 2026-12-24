@@ -1,9 +1,10 @@
 const { END, START, StateGraph } = require("@langchain/langgraph");
 const { ChatPromptTemplate } = require("@langchain/core/prompts");
-const { PLANNING_SYSTEM_PROMPT, CRITIQUE_SYSTEM_PROMPT } = require("./prompts.js");
-const { doubleBraces, cleanLLMAnswer, extractUsedConstructs } = require("./agentUtils.js");
+const { PLANNING_SYSTEM_PROMPT, OLLAMA_PLANNING_SYSTEM_PROMPT, CRITIQUE_SYSTEM_PROMPT } = require("./prompts.js");
+const { doubleBraces, cleanLLMAnswer, extractUsedConstructs, parseJsonFromResponse } = require("./agentUtils.js");
 const { agentState } = require("./agentState.js");
 const { logger } = require("../utils/logger");
+const { LLMType } = require("../config/constants");
 const { z } = require('zod');
 
 async function planner(state, createModel) {
@@ -16,7 +17,14 @@ async function planner(state, createModel) {
         ).describe("A list of code snippets with their descriptions")
     }).describe("An object containing a list of results");
 
-    const llm = (await createModel(state)).withStructuredOutput(schema, { strict: true });
+    const isOllama = state["llmType"] === LLMType.OLLAMA;
+    const planningSystemPrompt = isOllama ? OLLAMA_PLANNING_SYSTEM_PROMPT : PLANNING_SYSTEM_PROMPT;
+    const model = await createModel(state);
+    if (isOllama) logger.info("agent", "Ollama model initialized.");
+    const llm = isOllama
+        ? model.withStructuredOutput(schema, { method: "jsonSchema", includeRaw: true })
+        : model.withStructuredOutput(schema, { strict: true });
+    if (isOllama) logger.info("agent", "Ollama structured output configured.");
 
     const importedConstructsCode = extractUsedConstructs(state["inputCode"], state["importedConstructs"]);
     logger.warn("agent", state["inputCode"]);
@@ -40,7 +48,7 @@ async function planner(state, createModel) {
         }
 
         prompt = ChatPromptTemplate.fromMessages([
-            ["system", PLANNING_SYSTEM_PROMPT],
+            ["system", planningSystemPrompt],
             ["user", userInput]
         ]);
 
@@ -49,7 +57,7 @@ async function planner(state, createModel) {
         logger.warn("agent", "critique found.");
         logger.warn("agent", `${state["critique"]}`);
         prompt = ChatPromptTemplate.fromMessages([
-            ["system", PLANNING_SYSTEM_PROMPT],
+            ["system", planningSystemPrompt],
             [
                 "user",
                 doubleBraces("DO NOT ADD ```json in the response. This is the source code: " + state["inputCode"] + " This is your older answer: " + state["outputString"] + " this is my critique for you: " + state["critique"])
@@ -59,19 +67,27 @@ async function planner(state, createModel) {
         state["currentAttemptNumber"] = state["currentAttemptNumber"] + 1;
     }
 
-    const response = await prompt.pipe(llm).invoke();
+    const formattedPrompt = await prompt.formatPromptValue({});
+    if (isOllama) logger.info("agent", "Ollama prompt formatted.");
+    if (isOllama) logger.info("agent", "Sending structured request to Ollama.");
+    const modelResponse = await llm.invoke(formattedPrompt);
+    if (isOllama) logger.info("agent", "Ollama response received.");
+    let response = modelResponse;
+    if (isOllama && modelResponse && typeof modelResponse === "object" && ("parsed" in modelResponse || "raw" in modelResponse)) {
+        response = modelResponse.parsed ?? parseJsonFromResponse(modelResponse.raw?.content);
+    }
+    const validatedResponse = schema.safeParse(response);
+    if (!validatedResponse.success) {
+        throw new Error(`LLM returned an invalid explanation structure: ${validatedResponse.error.message}`);
+    }
 
-    const list = response?.results ?? [];
-    const jsonList = list.map(item => ({
+    const jsonList = validatedResponse.data.results.map(item => ({
         text: (item.text ?? "").trimStart(),
         description: item.description ?? ""
     }));
 
     const newResponseString = JSON.stringify(jsonList, null, 2);
 
-    if (!response) {
-        return { inputCode: state["inputCode"] };
-    }
     return {
         inputCode: state["inputCode"],
         outputString: newResponseString,

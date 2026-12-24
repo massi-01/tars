@@ -3,17 +3,20 @@ const { loadModules } = require("./helpers/loadModule");
 const { createVscodeMock, createContext } = require("./helpers/vscodeMock");
 
 /** Loads a command module with its real service. */
-function setup(commandFile, serviceFile, state) {
+function setup(commandFile, serviceFile, state, extraMocks = {}) {
     const vscode = createVscodeMock();
-    const [commands, serviceModule, { logger }] = loadModules([commandFile, serviceFile, "src/utils/logger.js"], { vscode });
+    const [commands, serviceModule, { logger }] = loadModules(
+        [commandFile, serviceFile, "src/utils/logger.js"],
+        { vscode, ...extraMocks }
+    );
     logger.setOutputChannel(vscode.window.createOutputChannel());
     return { vscode, commands, serviceModule, context: createContext(state) };
 }
 
 suite("configureTarsCommand", () => {
-    function create(tarsConfiguration) {
+    function create(tarsConfiguration, extraMocks) {
         const { vscode, commands, serviceModule, context } = setup(
-            "src/commands/configureTarsCommand.js", "src/services/configService.js", { tarsConfiguration });
+            "src/commands/configureTarsCommand.js", "src/services/configService.js", { tarsConfiguration }, extraMocks);
         const configService = new serviceModule.ConfigService(context.globalState);
         return { vscode, commands, configService, services: { configService, extensionUri: context.extensionUri } };
     }
@@ -35,6 +38,35 @@ suite("configureTarsCommand", () => {
         vscode.panels[0].dispose();
         assert.strictEqual(await result, undefined);
         assert.strictEqual(configService.getConfig(), null);
+    });
+
+    test("model refresh relays the installed Ollama models to the webview", async () => {
+        const llmFactory = { listModels: async (_type, options) => {
+            assert.strictEqual(options.baseUrl, "http://localhost:11434");
+            return ["qwen3:8b"];
+        } };
+        const { vscode, commands, services } = create(undefined, { "../agent/llmFactory": { LLMFactory: llmFactory } });
+        commands.configureTars(services);
+        await vscode.panels[0].send({
+            type: "listOllamaModels",
+            value: { baseUrl: "http://localhost:11434" }
+        });
+        assert.deepStrictEqual(vscode.panels[0].webview.postedMessages, [{
+            type: "ollamaModels",
+            models: ["qwen3:8b"]
+        }]);
+    });
+
+    test("reports configuration view errors to the user", async () => {
+        const openConfigurationView = () => { throw new Error("webview failed to open"); };
+        const { vscode, commands, services } = create(undefined, {
+            "../webviews/configurationView": { openConfigurationView }
+        });
+        await commands.configureTars(services);
+        assert.deepStrictEqual(vscode.messages.error, [
+            "Unable to configure TARS: webview failed to open"
+        ]);
+        assert.match(vscode.output.join(), /Unable to configure TARS: webview failed to open/);
     });
 
     test("flushConfiguration deletes the configuration", async () => {

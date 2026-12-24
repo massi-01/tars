@@ -1,8 +1,8 @@
 # 🧠 TARS — Intelligent Code Explanations for VS Code
 
-**TARS** is a Visual Studio Code extension that provides real-time, developer-personalized explanations of your code, powered by **LLM Agents** built with [LangGraph](https://www.langgraph.dev/).
+**TARS** is a Visual Studio Code extension that provides real-time, developer-personalized explanations of your code, powered by **LLM Agents** built with [LangGraph](https://www.langgraph.dev/). It supports OpenAI models and local models served by [Ollama](https://ollama.com/).
 
-It integrates cutting-edge concepts like **Self-Refinement**, **Theory of Mind**, and **Perspective Taking**, allowing you to receive **accurate, personalized, and visually contextualized explanations** — via API-powered cloud models.
+It integrates cutting-edge concepts like **Self-Refinement**, **Theory of Mind**, and **Perspective Taking**, allowing you to receive **accurate, personalized, and visually contextualized explanations** — with cloud or local models.
 
 ---
 
@@ -55,10 +55,13 @@ Open the **Command Palette** (`F1`, `Ctrl+Shift+P`, or `Cmd+Shift+P`) and run th
 
 You will be prompted to provide the following information:
 
-1. **Model configuration**: Choose the model the **model name** in the dropdown menu.
-2. **API Key**: Provide your **OpenAI API key** when prompted.
+1. **Provider**: Choose OpenAI or Ollama.
+2. **OpenAI**: Select a model and provide your API key.
+3. **Ollama**: Start Ollama, enter its host (default `http://localhost:11434`) and the model name. Use **Refresh installed models** to see available models; if the selected model is not installed, TARS downloads it the first time you request an explanation.
 
 > 💡 You can rerun `Configure Tars` at any time to change these settings.
+
+> ℹ️ Ollama must be installed and running on the configured host. Local model memory and speed requirements depend on the model you choose.
 
 ---
 

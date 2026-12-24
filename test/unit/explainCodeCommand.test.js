@@ -15,10 +15,14 @@ suite("explainCodeCommand", () => {
         const vscode = createVscodeMock({ settings: { "tars.stubMode": stubMode } });
         const document = createDocument(CODE);
         vscode.window.activeTextEditor = createEditor(document, selection);
-        vscode.commands.executeCommand = async () => hasSymbols ? [
-            createSymbol(document, "f", SymbolKind.Function, 0, 2),
-            createSymbol(document, "g", SymbolKind.Function, 3, 5)
-        ] : [];
+        let symbolRequestCount = 0;
+        vscode.commands.executeCommand = async () => {
+            symbolRequestCount += 1;
+            return hasSymbols ? [
+                createSymbol(document, "f", SymbolKind.Function, 0, 2),
+                createSymbol(document, "g", SymbolKind.Function, 3, 5)
+            ] : [];
+        };
 
         const [{ explainCodeCommand }, { createServices }, { QUESTIONS }] = loadModules(
             ["src/commands/explainCodeCommand.js", "extension.js", "src/webviews/profileQuizView.js"],
@@ -38,6 +42,7 @@ suite("explainCodeCommand", () => {
         }
         return {
             vscode, context, calls, QUESTIONS,
+            get symbolRequestCount() { return symbolRequestCount; },
             decorations: services.decorationManager,
             run: () => explainCodeCommand(services)
         };
@@ -69,9 +74,39 @@ suite("explainCodeCommand", () => {
     });
 
     test("explains only the selected code", async () => {
-        const { run, calls } = setup({ invoke: answer("a();"), selection: new Range(1, 2, 1, 6) });
+        const { run, calls, symbolRequestCount } = setup({ invoke: answer("a();"), selection: new Range(1, 2, 1, 6) });
         await run();
         assert.deepStrictEqual(calls.map(c => c.inputCode), ["a();"]);
+        assert.strictEqual(symbolRequestCount, 0);
+    });
+
+    test("anchors Ollama prose output to the selected source code", async () => {
+        const state = {
+            ...READY,
+            tarsConfiguration: {
+                provider: "ollama",
+                llmName: "qwen3:4b",
+                baseUrl: "http://127.0.0.1:11434"
+            }
+        };
+        const { run, decorations } = setup({
+            state,
+            stubMode: false,
+            invoke: () => ({
+                outputStructure: [{
+                    text: "This function takes two numbers as input and returns their sum.",
+                    description: "Brief explanation of the code"
+                }]
+            }),
+            selection: new Range(0, 0, 2, 1)
+        });
+
+        await run();
+        assert.strictEqual(decorations.decorations.length, 3);
+        const renderedText = decorations.decorations
+            .map(decoration => decoration.type.options.after.contentText)
+            .join(" ");
+        assert.match(renderedText, /takes two[\s\u00a0]+numbers[\s\S]*returns their sum/);
     });
 
     test("explains the whole file when it has no functions or classes", async () => {
@@ -99,6 +134,18 @@ suite("explainCodeCommand", () => {
         const { vscode, run } = setup({ invoke: answer("missing();") });
         await run();
         assert.match(vscode.messages.info.join(), /No match found/);
+    });
+
+    test("warns when the model returns no explanations", async () => {
+        const { vscode, run } = setup({ invoke: () => ({ outputStructure: [] }), selection: new Range(1, 2, 1, 6) });
+        await run();
+        assert.match(vscode.messages.warning.join(), /model returned no explanations/i);
+    });
+
+    test("warns when the model output cannot be placed beside the source", async () => {
+        const { vscode, run } = setup({ invoke: answer("missing();"), selection: new Range(1, 2, 1, 6) });
+        await run();
+        assert.match(vscode.messages.warning.join(), /none could be placed/i);
     });
 
     test("does not show the text 'No exp'", async () => {

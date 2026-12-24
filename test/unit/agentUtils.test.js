@@ -18,6 +18,20 @@ suite("agentUtils", () => {
         assert.strictEqual(utils.cleanLLMAnswer("```python\nx = 1\n```", "python").trim(), "x = 1");
     });
 
+    test("parseJsonFromResponse extracts an object from prose and code blocks", () => {
+        assert.deepStrictEqual(
+            utils.parseJsonFromResponse('Here is the result: ```json\n{"results":[{"text":"f()"}]}\n```'),
+            { results: [{ text: "f()" }] }
+        );
+    });
+
+    test("parseJsonFromResponse handles JSON braces inside strings and rejects invalid output", () => {
+        assert.deepStrictEqual(utils.parseJsonFromResponse('{"text":"{ not a delimiter }"}'), {
+            text: "{ not a delimiter }"
+        });
+        assert.throws(() => utils.parseJsonFromResponse("no JSON here"), /did not contain valid JSON/);
+    });
+
     knownBug("cleanLLMAnswer keeps the content of a fence when no language is given", () => {
         assert.strictEqual(utils.cleanLLMAnswer("```\nx = 1\n```").trim(), "x = 1");
     });
