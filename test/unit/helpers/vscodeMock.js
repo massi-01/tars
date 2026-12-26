@@ -38,6 +38,9 @@ function createVscodeMock({ settings = {} } = {}) {
     return {
         Position,
         Range,
+        ThemeColor: class ThemeColor {
+            constructor(id) { this.id = id; }
+        },
         SymbolKind,
         Uri: { joinPath: (base, ...parts) => ({ fsPath: path.join(base.fsPath, ...parts) }) },
         ExtensionMode: { Production: 1, Development: 2, Test: 3 },

@@ -16,19 +16,23 @@ function readProfileField(userProfile, field) {
 }
 
 /**
- * Splits the source code into blocks of consecutive non-empty lines:
- * the first line (signature) on its own, then groups of MAX_LINES_PER_BLOCK lines.
+ * Splits the source code into a first non-empty line (signature), then groups
+ * of up to MAX_LINES_PER_BLOCK non-empty lines, preserving interior whitespace.
  * Every block is copied verbatim from the input, so it can be matched in the editor.
  * @param {string} code
  * @returns {string[]}
  */
 function splitIntoBlocks(code) {
-    const lines = (code || "").split(/\r?\n/).filter(line => line.trim().length > 0);
+    const source = code || "";
+    const lines = [...source.matchAll(/[^\r\n]+/g)]
+        .filter(match => match[0].trim())
+        .map(match => ({ start: match.index, end: match.index + match[0].length }));
     if (lines.length === 0) return [];
 
-    const blocks = [lines[0]];
+    const blocks = [source.slice(lines[0].start, lines[0].end)];
     for (let i = 1; i < lines.length; i += MAX_LINES_PER_BLOCK) {
-        blocks.push(lines.slice(i, i + MAX_LINES_PER_BLOCK).join("\n"));
+        const end = lines[Math.min(i + MAX_LINES_PER_BLOCK - 1, lines.length - 1)].end;
+        blocks.push(source.slice(lines[i].start, end));
     }
     return blocks;
 }
