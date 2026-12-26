@@ -150,3 +150,25 @@ dd {
 [hidden] {
     display: none !important;
 }
+
+.review-answer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.review-edit {
+    padding: 7px 12px;
+    flex-shrink: 0;
+    font-weight: normal;
+}
+
+#review-status {
+    margin-top: 24px;
+    line-height: 1.5;
+}
+
+.navigation #save {
+    margin-left: auto;
+}
