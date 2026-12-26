@@ -1,4 +1,5 @@
 const assert = require("assert");
+const { validProfileAnswers } = require("./helpers/profileAnswers");
 const { loadModules } = require("./helpers/loadModule");
 const { createVscodeMock, createContext } = require("./helpers/vscodeMock");
 
@@ -68,17 +69,43 @@ suite("tomCommand", () => {
     test("saves the answers, returns the profile and shows it", async () => {
         const { vscode, commands, profileService, services } = create();
         const result = commands.runTomQuiz(services);
-        vscode.panels[0].send({ type: "saveConfig", value: { experience: "Expert" } });
+        vscode.panels[0].send({ type: "saveConfig", value: validProfileAnswers() });
 
         assert.deepStrictEqual(await result, profileService.getProfile());
         commands.showUserMentalState(services);
-        assert.match(vscode.messages.info.at(-1), /Programming experience: Expert\n- Role: N\/A/);
+        assert.match(vscode.messages.info.at(-1), /Programming experience: Expert\n- Role: Student/);
     });
 
-    test("does not open the quiz when the profile is already configured", async () => {
-        const { vscode, commands, services } = create({ experience: "Expert" });
-        assert.strictEqual((await commands.runTomQuiz(services)).experience, "Expert");
-        assert.strictEqual(vscode.panels.length, 0);
+    test("opens an existing profile for editing without overwriting on cancel", async () => {
+        const { vscode, commands, profileService, services } = create(validProfileAnswers());
+        const original = profileService.getProfile();
+        const result = commands.runTomQuiz(services);
+        assert.strictEqual(vscode.panels.length, 1);
+        assert.match(vscode.panels[0].webview.html, /data-value="Expert" aria-pressed="true"/);
+        vscode.panels[0].dispose();
+
+        assert.strictEqual(await result, undefined);
+        assert.deepStrictEqual(profileService.getProfile(), original);
+    });
+
+    test("saves changes made to an existing profile", async () => {
+        const { vscode, commands, profileService, services } = create(validProfileAnswers());
+        const result = commands.runTomQuiz(services);
+        vscode.panels[0].send({ type: "saveConfig", value: validProfileAnswers({ tone: "Neutral" }) });
+
+        assert.strictEqual((await result).tone, "Neutral");
+        assert.strictEqual(profileService.getProfile().tone, "Neutral");
+    });
+
+    test("invalid answers never overwrite a previously saved profile", async () => {
+        const { vscode, commands, profileService, services } = create(validProfileAnswers());
+        const original = profileService.getProfile();
+        const result = commands.runTomQuiz(services);
+        vscode.panels[0].send({ type: "saveConfig", value: { experience: "Beginner" } });
+
+        assert.strictEqual(await result, undefined);
+        assert.deepStrictEqual(profileService.getProfile(), original);
+        assert.match(vscode.messages.error.at(-1), /Unable to save profile/);
     });
 
     test("the quiz can be taken again after a reset", async () => {

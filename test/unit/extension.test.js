@@ -1,4 +1,5 @@
 const assert = require("assert");
+const { validProfileAnswers } = require("./helpers/profileAnswers");
 const { loadModule, createFakeFs } = require("./helpers/loadModule");
 const { createVscodeMock, createContext } = require("./helpers/vscodeMock");
 const manifest = require("../../package.json");
@@ -37,7 +38,7 @@ suite("extension", () => {
         assert.match(lastMessage(), /Tars Help/);
 
         const quiz = run("tars.tom");
-        vscode.panels[0].send({ type: "saveConfig", value: { experience: "Expert" } });
+        vscode.panels[0].send({ type: "saveConfig", value: validProfileAnswers() });
         await quiz;
         const configuration = run("tars.configure-tars");
         vscode.panels[1].send({ type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" } });
