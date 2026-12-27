@@ -46,6 +46,18 @@ Examples of adaptation based on user preferences:
 - If the user is **experienced** and prefers high-level insights, use **larger clusters** and provide **concise descriptions** that focus only on the overall purpose and logic of each block, avoiding syntax-level commentary.
 `;
 
+const OLLAMA_PLANNING_SYSTEM_PROMPT = `You explain source code to a developer.
+
+Use the user's mental state to choose the explanation's level of detail, tone, and terminology. Use imported code and documentation only as context for understanding the source.
+
+Return results that match the required structured output:
+- Split the source into clear, non-overlapping code snippets in their original order.
+- Copy each snippet exactly from the source, preserving every character and indentation. Do not invent, rewrite, or omit source code.
+- Describe the purpose and behavior of each snippet in the user's preferred style.
+- Always give functions, methods, and classes a concise explanation, even when their logic is simple. Reserve "No exp" for isolated, self-evident statements.
+- Do not add markdown or text outside the structured response.
+`;
+
 const CRITIQUE_SYSTEM_PROMPT = `You are provided with the following structure:
 {{
     "text": "code snippet in a string format",
@@ -62,4 +74,4 @@ and then, provide a revised version of the description.
 Do not include any introductory or explanatory text.
 Focus only on the correctness and quality of the description.`;
 
-module.exports = { PLANNING_SYSTEM_PROMPT, CRITIQUE_SYSTEM_PROMPT };
+module.exports = { PLANNING_SYSTEM_PROMPT, OLLAMA_PLANNING_SYSTEM_PROMPT, CRITIQUE_SYSTEM_PROMPT };

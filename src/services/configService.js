@@ -10,9 +10,15 @@ function normalizeConfig(raw) {
     if (!raw || typeof raw !== 'object' || Object.keys(raw).length === 0) {
         return null;
     }
+    const legacyProvider = {
+        OpenAIModel: 'openai',
+        OllamaModel: 'ollama',
+        api: 'openai'
+    };
+    const provider = raw.provider || legacyProvider[raw.llmType] || raw.llmType || 'openai';
     return {
         schemaVersion: SCHEMA_VERSION,
-        provider: raw.provider || raw.llmType || 'openai',
+        provider,
         llmName: raw.llmName ?? null,
         baseUrl: raw.baseUrl || DEFAULT_OLLAMA_URL,
         numCtx: Number(raw.numCtx) > 0 ? Number(raw.numCtx) : DEFAULT_NUM_CTX,

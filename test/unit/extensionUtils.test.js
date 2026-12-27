@@ -26,8 +26,20 @@ suite("extensionUtils", () => {
         assert.deepStrictEqual(linesOf(decorate("a();\nif (x) {\n\t\tb();\n}", "if (x) { b();")), [1, 2]);
     });
 
+    test("decorates the final line when source and response use different line endings", () => {
+        const source = "function f() {\r\n  a();\r\n}\r\n";
+        assert.deepStrictEqual(
+            linesOf(decorate(source, "function f() {\n  a();\n}")),
+            [0, 1, 2]
+        );
+    });
+
     test("decorates every occurrence of the same code", () => {
         assert.deepStrictEqual(linesOf(decorate("run();\nstop();\nrun();", "run();")), [0, 2]);
+    });
+
+    test("decorates the right line when the document starts with a blank line", () => {
+        assert.deepStrictEqual(linesOf(decorate("\nfoo();\nbar();", "bar();")), [2]);
     });
 
     test("returns nothing when the code is not in the document", () => {
@@ -49,10 +61,6 @@ suite("extensionUtils", () => {
         vscode.window.activeColorTheme.kind = vscode.ColorThemeKind.Light;
         assert.strictEqual(decorateWithTheme(2).borderColor.id, "editorInfo.foreground");
         assert.strictEqual(decorateWithTheme(2).after.color.id, "editorInlayHint.foreground");
-    });
-
-    test("decorates the right line when the document starts with a blank line", () => {
-        assert.deepStrictEqual(linesOf(decorate("\nfoo();\nbar();", "bar();")), [2]);
     });
 
     test("decorates every line of a CRLF source when the model uses LF", () => {

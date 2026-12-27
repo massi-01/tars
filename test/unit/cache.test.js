@@ -34,10 +34,10 @@ suite("cacheService", () => {
         assert.strictEqual(load(fs).get("x"), undefined);
     });
 
-    test("the key depends on code, profile, provider, model and stub mode", () => {
+    test("the key depends on code, profile, provider, model, prompt version and stub mode", () => {
         const { buildKey } = loadModule("src/services/cacheService.js", {}).CacheService;
         const base = { sourceCode: "x", userProfile: "p", provider: "openai", llmName: "m", stubMode: false };
-        const variants = [{}, { sourceCode: "y" }, { userProfile: "q" }, { provider: "ollama" }, { llmName: "n" }, { stubMode: true }];
+        const variants = [{}, { sourceCode: "y" }, { userProfile: "q" }, { provider: "ollama" }, { llmName: "n" }, { promptVersion: "v2" }, { stubMode: true }];
         assert.strictEqual(new Set(variants.map(v => buildKey({ ...base, ...v }))).size, variants.length);
         assert.strictEqual(buildKey(base), buildKey({ ...base }));
     });

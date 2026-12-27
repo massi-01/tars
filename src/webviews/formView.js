@@ -12,9 +12,10 @@ const vscode = require('vscode');
  * @param {string} options.body - HTML of the page body
  * @param {string} options.messageType - type of the message posted by the script on save
  * @param {(value: any) => Promise<any>} options.onSubmit
+ * @param {(message: any, webview: vscode.Webview) => Promise<void>} [options.onMessage]
  * @returns {Promise<any>} the result of `onSubmit`, or undefined if the view is closed without saving
  */
-function openFormView({ extensionUri, viewType, title, column, assetName, body, messageType, onSubmit }) {
+function openFormView({ extensionUri, viewType, title, column, assetName, body, messageType, onSubmit, onMessage }) {
     const mediaRoot = vscode.Uri.joinPath(extensionUri, 'media', 'webview');
     const panel = vscode.window.createWebviewPanel(viewType, title, column, {
         enableScripts: true,
@@ -42,14 +43,27 @@ ${body}
         let submitted = false;
 
         panel.webview.onDidReceiveMessage(async (message) => {
-            if (message?.type !== messageType || submitted) return;
-            submitted = true;
-            try {
-                resolve(await onSubmit(message.value));
-            } catch (error) {
-                reject(error);
+            if (submitted) return;
+            if (message?.type === messageType) {
+                submitted = true;
+                try {
+                    resolve(await onSubmit(message.value));
+                } catch (error) {
+                    reject(error);
+                }
+                panel.dispose();
+                return;
             }
-            panel.dispose();
+            if (onMessage) {
+                try {
+                    await onMessage(message, panel.webview);
+                } catch (error) {
+                    await panel.webview.postMessage({
+                        type: `${message?.type}Error`,
+                        message: error.message
+                    });
+                }
+            }
         });
 
         panel.onDidDispose(() => {

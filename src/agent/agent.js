@@ -1,9 +1,16 @@
 const { END, START, StateGraph } = require("@langchain/langgraph");
 const { ChatPromptTemplate } = require("@langchain/core/prompts");
-const { PLANNING_SYSTEM_PROMPT, CRITIQUE_SYSTEM_PROMPT } = require("./prompts.js");
-const { doubleBraces, cleanLLMAnswer, extractUsedConstructs } = require("./agentUtils.js");
+const { CRITIQUE_SYSTEM_PROMPT } = require("./prompts.js");
+const {
+    doubleBraces,
+    cleanLLMAnswer,
+    extractUsedConstructs,
+    validateExplanationCode
+} = require("./agentUtils.js");
 const { agentState } = require("./agentState.js");
 const { logger } = require("../utils/logger");
+const { getProviderCapabilities } = require("./providerCapabilities");
+const { preparePromptContexts } = require("./promptContext");
 const { z } = require('zod');
 
 async function planner(state, createModel) {
@@ -16,67 +23,108 @@ async function planner(state, createModel) {
         ).describe("A list of code snippets with their descriptions")
     }).describe("An object containing a list of results");
 
-    const llm = (await createModel(state)).withStructuredOutput(schema, { strict: true });
+    const providerCapabilities = getProviderCapabilities(state["llmType"]);
+    const planningSystemPrompt = providerCapabilities.planningSystemPrompt;
+    const maxRetries = Number.isInteger(state["maxAttempts"]) && state["maxAttempts"] > 0
+        ? state["maxAttempts"]
+        : 0;
 
     const importedConstructsCode = extractUsedConstructs(state["inputCode"], state["importedConstructs"]);
-    logger.warn("agent", state["inputCode"]);
+    const userProfile = state["userProfile"] || "";
+    const contexts = preparePromptContexts({
+        numCtx: providerCapabilities.contextBudget ? state["numCtx"] : undefined,
+        inputCode: state["inputCode"],
+        userProfile,
+        systemPrompt: planningSystemPrompt,
+        importedCode: importedConstructsCode,
+        documentation: state["documentationContext"],
+        reserveRetry: maxRetries > 0
+    });
+    if (contexts.truncatedImported) {
+        logger.warn("agent", "Imported code was shortened to fit the configured model context.");
+    }
+    if (contexts.truncatedDocumentation) {
+        logger.warn("agent", "Retrieved documentation was shortened to fit the configured model context.");
+    }
+    const model = await createModel(state);
+    const llm = providerCapabilities.configureStructuredOutput(model, schema);
 
-    let prompt;
-    if (state["syntaxCheckMessage"] === undefined) {
-        let userInput = `
+    const userInput = `
             ## User mental state:
-            ${state["userProfile"]}
+            ${userProfile}
 
             ## Imported Code:
-            ${doubleBraces(importedConstructsCode)}
+            ${doubleBraces(contexts.importedCode)}
 
             ## Source code That you will describe:
             ${doubleBraces(state["inputCode"])}`;
 
-        if (state["documentationContext"]) {
-            userInput += `
+    const userInputWithDocumentation = contexts.documentation ? `${userInput}
             ## Documentation Context:
-            ${doubleBraces(state["documentationContext"])}`;
+            ${doubleBraces(contexts.documentation)}` : userInput;
+    let previousResponse = "";
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const retryInstructions = attempt === 0 ? "" : `
+
+            Your previous response was invalid. Correct it and return only a response matching the required schema.
+            Validation error: ${doubleBraces(previousResponse.error)}
+            Previous response: ${doubleBraces(previousResponse.content)}`;
+        const prompt = ChatPromptTemplate.fromMessages([
+            ["system", planningSystemPrompt],
+            ["user", `${userInputWithDocumentation}${retryInstructions}`]
+        ]);
+        const formattedPrompt = await prompt.formatPromptValue({});
+        const modelResponse = await llm.invoke(formattedPrompt);
+        let validatedResponse;
+        let validationError;
+        let responseContent;
+
+        try {
+            const response = providerCapabilities.parseStructuredOutput(modelResponse);
+            responseContent = typeof response === "string" ? response : JSON.stringify(response);
+            validatedResponse = schema.safeParse(response);
+            if (!validatedResponse.success) {
+                validationError = validatedResponse.error.message;
+            } else {
+                validationError = validateExplanationCode(
+                    validatedResponse.data.results,
+                    state["inputCode"],
+                    providerCapabilities.anchorUnmatchedSingleExplanation
+                );
+            }
+        } catch (error) {
+            validationError = error.message;
+            responseContent = modelResponse?.raw?.content ?? modelResponse;
+            if (typeof responseContent !== "string") {
+                responseContent = JSON.stringify(responseContent);
+            }
         }
 
-        prompt = ChatPromptTemplate.fromMessages([
-            ["system", PLANNING_SYSTEM_PROMPT],
-            ["user", userInput]
-        ]);
+        if (!validationError) {
+            const jsonList = validatedResponse.data.results.map(item => ({
+                text: item.text.trimStart(),
+                description: item.description
+            }));
 
-        state["currentAttemptNumber"] = 0;
-    } else if (state["critique"] !== "OK") {
-        logger.warn("agent", "critique found.");
-        logger.warn("agent", `${state["critique"]}`);
-        prompt = ChatPromptTemplate.fromMessages([
-            ["system", PLANNING_SYSTEM_PROMPT],
-            [
-                "user",
-                doubleBraces("DO NOT ADD ```json in the response. This is the source code: " + state["inputCode"] + " This is your older answer: " + state["outputString"] + " this is my critique for you: " + state["critique"])
-            ]
-        ]);
+            return {
+                inputCode: state["inputCode"],
+                outputString: JSON.stringify(jsonList, null, 2),
+                currentAttemptNumber: attempt
+            };
+        }
 
-        state["currentAttemptNumber"] = state["currentAttemptNumber"] + 1;
+        previousResponse = {
+            error: validationError,
+            content: String(responseContent || "").slice(0, 1200)
+        };
+        if (attempt === maxRetries) {
+            throw new Error(
+                `LLM returned an invalid explanation structure after ${attempt + 1} attempt(s): ${validationError}`
+            );
+        }
+        logger.warn("agent", `Invalid explanation structure; retrying (${attempt + 1}/${maxRetries}).`);
     }
-
-    const response = await prompt.pipe(llm).invoke();
-
-    const list = response?.results ?? [];
-    const jsonList = list.map(item => ({
-        text: (item.text ?? "").trimStart(),
-        description: item.description ?? ""
-    }));
-
-    const newResponseString = JSON.stringify(jsonList, null, 2);
-
-    if (!response) {
-        return { inputCode: state["inputCode"] };
-    }
-    return {
-        inputCode: state["inputCode"],
-        outputString: newResponseString,
-        currentAttemptNumber: state["currentAttemptNumber"]
-    };
 }
 
 async function syntaxCheckNode(state) {

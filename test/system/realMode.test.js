@@ -17,7 +17,12 @@ suite('Explain Code without stub mode', () => {
 		record = t.recordExplanations(services);
 	});
 
-	teardown(() => record.restore());
+	teardown(async () => {
+		record.restore();
+		await services.configService.clearConfig();
+		await services.profileService.resetProfile();
+		services.explanationService.cacheService.clear();
+	});
 
 	test('at the first run asks for the configuration, and stops if it is not saved', async () => {
 		await t.openSample('src/cart.js');
@@ -42,6 +47,7 @@ suite('Explain Code without stub mode', () => {
 	test('when the model is not reachable the command ends without explanations and without caching', async () => {
 		// Nothing listens on port 9: connections are refused
 		await services.configService.saveConfig({ provider: 'ollama', llmName: 'qwen', baseUrl: 'http://127.0.0.1:9' });
+		assert.strictEqual(services.configService.getConfig().provider, 'ollama');
 		await services.profileService.saveProfile({ experience: 'Expert' });
 		await t.openSample('src/cart.js', { waitForSymbols: true });
 		await t.explainCode();

@@ -5,6 +5,7 @@ const { configureTars } = require('./configureTarsCommand');
 const { isStubMode } = require('../config/extensionConfig');
 const { formatProfileForPrompt } = require('../services/profileService');
 const { logger } = require('../utils/logger');
+const { getProviderCapabilitiesByName } = require('../agent/providerCapabilities');
 
 // Used in stub mode when nothing is configured. They are never saved.
 const STUB_CONFIG = { provider: 'stub', llmName: 'stub-model' };
@@ -33,13 +34,13 @@ async function explainCodeCommand(services) {
     // If the user closes a view without saving there is nothing to explain
     const config = configService.getConfig() || (stubMode ? STUB_CONFIG : await configureTars(services));
     if (!config) return;
+    const providerCapabilities = getProviderCapabilitiesByName(config.provider);
     const profile = profileService.getProfile() || (stubMode ? STUB_PROFILE : await runTomQuiz(services));
     if (!profile) return;
     const userProfile = formatProfileForPrompt(profile);
 
     const selection = editor.selection;
     const hasSelection = selection && !selection.isEmpty;
-    const constructs = await findConstructs(document);
     let targets;
 
     if (hasSelection) {
@@ -49,6 +50,7 @@ async function explainCodeCommand(services) {
             range: selection
         }];
     } else {
+        const constructs = await findConstructs(document);
         const isConstructBased = constructs.some(c =>
             c.type === 'Method' || c.type === 'Function' || c.type === 'Class'
         );
@@ -62,7 +64,11 @@ async function explainCodeCommand(services) {
     const importedConstructs = await extractImportedConstructs(document);
 
     vscode.window.showInformationMessage('Starting Agent...');
+    logger.info('agent', `Starting explanation for ${targets.length} target(s) with ${config.provider}/${config.llmName}.`);
     let elementIndex = 0;
+    let decorationCount = 0;
+    let agentErrorCount = 0;
+    let emptyExplanationCount = 0;
 
     for (const construct of targets) {
         let explanations;
@@ -75,28 +81,51 @@ async function explainCodeCommand(services) {
                 stubMode
             });
         } catch (error) {
+            agentErrorCount += 1;
             logger.error('agent', error.message);
             vscode.window.showErrorMessage(`Error during Agent execution: ${error.message}`);
             continue;
         }
 
+        if (explanations.length === 0) {
+            emptyExplanationCount += 1;
+            logger.warn('agent', `No explanations returned for ${construct.name || 'selected code'}.`);
+        } else {
+            logger.info('agent', `Received ${explanations.length} explanation(s) for ${construct.name || 'selected code'}.`);
+        }
+
         for (const element of explanations) {
             elementIndex += 1;
-            const matchText = element.text;
+            let matchText = element.text;
+            let description = element.description;
             const rawText = document.getText(construct.range).replace(/\s+/g, ' ').trim();
-            const matchClean = matchText.replace(/\s+/g, ' ').trim();
 
+            if (
+                providerCapabilities.anchorUnmatchedSingleExplanation &&
+                targets.length === 1 &&
+                explanations.length === 1 &&
+                !rawText.includes(matchText.replace(/\s+/g, ' ').trim()) &&
+                matchText.trim()
+            ) {
+                logger.warn('agent', 'Ollama returned an explanation instead of source text; anchoring it to the selected code.');
+                description = matchText;
+                matchText = construct.sourceCode;
+            }
+
+            const matchClean = matchText.replace(/\s+/g, ' ').trim();
             if (rawText.includes(matchClean)) {
-                if (element.description === 'No exp') {
-                    element.description = '   ';
+                const decoration = { ...element, text: matchText, description };
+                if (decoration.description === 'No exp') {
+                    decoration.description = '   ';
                 }
-                decorationManager.decorateExplanation(
+                const decorations = decorationManager.decorateExplanation(
                     editor,
                     document,
-                    element,
+                    decoration,
                     elementIndex,
                     matchText
                 );
+                decorationCount += decorations.length;
             } else {
                 vscode.window.showInformationMessage(
                     `No match found.\n` +
@@ -106,6 +135,21 @@ async function explainCodeCommand(services) {
                 );
             }
         }
+
+    }
+
+    if (agentErrorCount === 0 && decorationCount === 0) {
+        const message = emptyExplanationCount === targets.length
+            ? 'The model returned no explanations. Check Output > TARS for details.'
+            : 'The model returned explanations, but none could be placed beside the source code. Try selecting the exact code to explain.';
+        vscode.window.showWarningMessage(message);
+    }
+
+    logger.info('agent', `Placed ${decorationCount} inline decoration(s) across ${targets.length} target(s).`);
+    if (agentErrorCount > 0) {
+        logger.warn('agent', `Explanation finished with ${agentErrorCount} target error(s).`);
+    } else {
+        logger.info('agent', `Explanation finished; placed ${decorationCount} inline decoration(s).`);
     }
 }
 

@@ -12,9 +12,10 @@ class CacheService {
         this.entries = null; // loaded at the first use
     }
 
-    static buildKey({ sourceCode, userProfile, provider, llmName, stubMode }) {
+    static buildKey({ sourceCode, userProfile, provider, llmName, stubMode, promptVersion }) {
         const modelScope = stubMode ? 'stub' : `${provider}:${llmName}`;
-        const rawKey = `${modelScope}::${sourceCode}::${userProfile}`;
+        const promptScope = promptVersion ? `::${promptVersion}` : '';
+        const rawKey = `${modelScope}::${sourceCode}::${userProfile}${promptScope}`;
         return crypto.createHash('sha256').update(rawKey).digest('hex');
     }
 

@@ -1,17 +1,30 @@
 const vscode = require('vscode');
 const { openConfigurationView } = require('../webviews/configurationView');
 const { logger } = require('../utils/logger');
+const { LLMFactory } = require('../agent/llmFactory');
+const { LLMType } = require('../config/constants');
 
 /**
  * Asks the user for the LLM configuration and saves it.
  * @returns {Promise<object|undefined>} the saved configuration, or undefined if the view is closed
  */
-function configureTars({ extensionUri, configService }) {
-    return openConfigurationView(extensionUri, async (value) => {
-        const config = await configService.saveConfig(value);
-        vscode.window.showInformationMessage("Configuration saved!");
-        return config;
-    });
+async function configureTars({ extensionUri, configService }) {
+    try {
+        return await openConfigurationView(extensionUri, async (value) => {
+            const config = await configService.saveConfig(value);
+            vscode.window.showInformationMessage("Configuration saved!");
+            return config;
+        }, configService.getConfig(), async (message, webview) => {
+            if (message?.type !== 'listOllamaModels') return;
+            const models = await LLMFactory.listModels(LLMType.OLLAMA, {
+                baseUrl: message.value?.baseUrl
+            });
+            await webview.postMessage({ type: 'ollamaModels', models });
+        });
+    } catch (error) {
+        logger.error("main", `Unable to configure TARS: ${error.message}`);
+        vscode.window.showErrorMessage(`Unable to configure TARS: ${error.message}`);
+    }
 }
 
 async function flushConfiguration({ configService }) {

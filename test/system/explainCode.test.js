@@ -19,7 +19,13 @@ suite('Explain Code (stub mode)', () => {
 		record = t.recordExplanations(services);
 	});
 
-	teardown(() => record.restore());
+	teardown(async () => {
+		record.restore();
+		await services.configService.clearConfig();
+		await services.profileService.resetProfile();
+		services.explanationService.cacheService.clear();
+		services.decorationManager.clear();
+	});
 	suiteTeardown(() => t.setStubMode(false));
 
 	test('explains every function of a file, next to its code', async () => {
@@ -29,11 +35,14 @@ suite('Explain Code (stub mode)', () => {
 		const functions = record.explained.filter((e) => ['cartTotal', 'checkout'].includes(e.construct.name));
 		assert.strictEqual(functions.length, 2);
 		const decorated = t.decoratedLines(services);
+		const normalizeLineEndings = (value) => value.replace(/\r\n/g, '\n');
 		for (const { construct, explanations } of functions) {
 			for (const line of t.codeLines(editor.document, construct.range)) {
 				assert.ok(decorated.includes(line), `line ${line} of ${construct.name} has no explanation`);
 			}
-			for (const { text } of explanations) assert.ok(construct.sourceCode.includes(text), text);
+			for (const { text } of explanations) {
+				assert.ok(normalizeLineEndings(construct.sourceCode).includes(normalizeLineEndings(text)), text);
+			}
 		}
 	});
 
@@ -79,6 +88,7 @@ suite('Explain Code (stub mode)', () => {
 	});
 
 	test('reuses the cached explanations', async () => {
+		await services.profileService.saveProfile(BEGINNER);
 		await t.openSample('src/cart.js', { waitForSymbols: true });
 		await t.explainCode();
 		const calls = record.agentCalls;

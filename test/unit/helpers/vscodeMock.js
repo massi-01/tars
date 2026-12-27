@@ -51,6 +51,7 @@ function createVscodeMock({ settings = {} } = {}) {
     const messages = { info: [], warning: [], error: [] };
     const panels = [];
     const output = [];
+    const progressReports = [];
     const registeredCommands = {};
     const registeredTreeViews = {};
     const activeEditorChanges = new MockEventEmitter();
@@ -64,6 +65,7 @@ function createVscodeMock({ settings = {} } = {}) {
             constructor(id) { this.id = id; }
         },
         SymbolKind,
+        ProgressLocation: { Notification: 15 },
         Uri: { joinPath: (base, ...parts) => ({ fsPath: path.join(base.fsPath, ...parts) }) },
         ExtensionMode: { Production: 1, Development: 2, Test: 3 },
         ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3 },
@@ -83,6 +85,10 @@ function createVscodeMock({ settings = {} } = {}) {
             showInformationMessage: (m) => { messages.info.push(m); },
             showWarningMessage: (m) => { messages.warning.push(m); },
             showErrorMessage: (m) => { messages.error.push(m); },
+            withProgress: async (options, task) => {
+                messages.progress = options;
+                return task({ report: (progress) => { progressReports.push(progress); } });
+            },
             createTextEditorDecorationType: (options) => ({ options, dispose() { this.disposed = true; } }),
             createOutputChannel: () => ({ appendLine: (line) => { output.push(line); } }),
             createWebviewPanel: (id, title, _column, options) => {
@@ -98,7 +104,12 @@ function createVscodeMock({ settings = {} } = {}) {
                     webview: {
                         html: "",
                         cspSource: "csp-source",
+                        postedMessages: [],
                         asWebviewUri: (uri) => uri.fsPath,
+                        postMessage: async (message) => {
+                            panel.webview.postedMessages.push(message);
+                            return true;
+                        },
                         onDidReceiveMessage: (listener) => { panel.send = listener; }
                     }
                 };
@@ -130,6 +141,7 @@ function createVscodeMock({ settings = {} } = {}) {
         messages,
         panels,
         output,
+        progressReports,
         registeredCommands
     };
 }

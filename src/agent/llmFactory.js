@@ -1,6 +1,6 @@
 const { LLMType } = require("../config/constants");
 const { createOpenAIProvider } = require("./providers/openaiProvider");
-const { ollamaProvider } = require("./providers/ollamaProvider");
+const { ollamaProvider, listModels: listOllamaModels } = require("./providers/ollamaProvider");
 
 /**
  * A provider is an object with a single method:
@@ -29,6 +29,13 @@ const LLMFactory = {
             throw new Error("No valid LLM type provided.");
         }
         return provider.createModel(options);
+    },
+
+    async listModels(llmType, options) {
+        if (llmType !== LLMType.OLLAMA) {
+            throw new Error("Model discovery is only supported for Ollama.");
+        }
+        return listOllamaModels(options);
     }
 };
 

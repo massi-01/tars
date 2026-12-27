@@ -52,48 +52,60 @@ function distributeExplanationAcrossLines(explanation, numberOfLines) {
     return lines.map(w => w.join(" "));
 }
 
+function normalizeWithOffsets(value) {
+    const characters = [];
+    const starts = [];
+    const ends = [];
+    let whitespaceStart = -1;
+
+    for (let index = 0; index < value.length; index++) {
+        if (/\s/.test(value[index])) {
+            if (characters.length > 0 && whitespaceStart === -1) {
+                whitespaceStart = index;
+            }
+            continue;
+        }
+
+        if (whitespaceStart !== -1) {
+            characters.push(' ');
+            starts.push(whitespaceStart);
+            ends.push(index);
+            whitespaceStart = -1;
+        }
+        characters.push(value[index]);
+        starts.push(index);
+        ends.push(index + 1);
+    }
+
+    return { text: characters.join(''), starts, ends };
+}
+
 /**
  * Finds code snippets ignoring differences in whitespace and line endings.
- * Every character in the normalized document retains its original UTF-16
- * offset, so both ends of a match refer to the real editor document.
+ * Every normalized character retains its original UTF-16 offset.
  */
 function findLooseMatchRanges(documentText, matchText) {
     if (typeof matchText !== 'string') return [];
-    const target = matchText.replace(/\s+/g, ' ').trim();
+    const target = normalizeWithOffsets(matchText).text;
     if (!target) return [];
 
-    const normalized = [];
-    const offsets = [];
-    for (const match of documentText.matchAll(/\s+|\S+/g)) {
-        const token = match[0];
-        const start = match.index;
-        if (/^\s/.test(token)) {
-            // Compress interior whitespace; omit leading and trailing whitespace.
-            if (normalized.length && start + token.length < documentText.length) {
-                normalized.push(' ');
-                offsets.push(start);
-            }
-        } else {
-            for (let i = 0; i < token.length; i++) {
-                normalized.push(token[i]);
-                offsets.push(start + i);
-            }
-        }
+    const normalizedDocument = normalizeWithOffsets(documentText);
+    const matches = [];
+    let searchStart = 0;
+
+    while (searchStart < normalizedDocument.text.length) {
+        const normalizedStart = normalizedDocument.text.indexOf(target, searchStart);
+        if (normalizedStart === -1) break;
+
+        const normalizedEnd = normalizedStart + target.length - 1;
+        matches.push({
+            startIndex: normalizedDocument.starts[normalizedStart],
+            endIndex: normalizedDocument.ends[normalizedEnd]
+        });
+        searchStart = normalizedStart + target.length;
     }
 
-    const normalizedDoc = normalized.join('');
-    const ranges = [];
-    let searchStart = 0;
-    while (searchStart < normalizedDoc.length) {
-        const index = normalizedDoc.indexOf(target, searchStart);
-        if (index === -1) break;
-        ranges.push({
-            startIndex: offsets[index],
-            endIndex: offsets[index + target.length - 1] + 1
-        });
-        searchStart = index + target.length;
-    }
-    return ranges;
+    return matches;
 }
 
 /** Renders the explanations in the editor and keeps track of them, so they can be hidden or removed. */
