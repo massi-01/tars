@@ -142,6 +142,15 @@ suite("explainCodeCommand", () => {
         assert.match(vscode.messages.warning.join(), /model returned no explanations/i);
     });
 
+    test("shows one warning when several targets return no explanations", async () => {
+        const { vscode, run } = setup({ invoke: () => ({ outputStructure: [] }) });
+        await run();
+        assert.strictEqual(
+            vscode.messages.warning.filter(message => /model returned no explanations/i.test(message)).length,
+            1
+        );
+    });
+
     test("warns when the model output cannot be placed beside the source", async () => {
         const { vscode, run } = setup({ invoke: answer("missing();"), selection: new Range(1, 2, 1, 6) });
         await run();

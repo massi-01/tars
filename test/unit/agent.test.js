@@ -40,8 +40,8 @@ suite("agent", () => {
     test("gives the whole configuration to the model and parses the answer", async () => {
         const { run, calls } = setup(() => ({
             results: [
-                { text: "  a()", description: "d" },
-                { text: " b()", description: "e" }
+                { text: "  function f()", description: "d" },
+                { text: " return sum(1)", description: "e" }
             ]
         }));
         const result = await run(state);
@@ -52,8 +52,8 @@ suite("agent", () => {
         assert.deepStrictEqual(calls.outputOptions[0], { strict: true });
         assert.strictEqual(result.syntaxCheckMessage, "OK");
         assert.deepStrictEqual(result.outputStructure, [
-            { text: "a()", description: "d" },
-            { text: "b()", description: "e" }
+            { text: "function f()", description: "d" },
+            { text: "return sum(1)", description: "e" }
         ]);
     });
 
@@ -93,6 +93,67 @@ suite("agent", () => {
         await assert.rejects(run({ ...state, llmType: "OllamaModel" }), /invalid explanation structure/);
     });
 
+    test("retries invalid structured output and succeeds when the next response is valid", async () => {
+        const responses = [
+            { results: [{ text: 7, description: "invalid" }] },
+            { results: [{ text: "sum(1)", description: "valid" }] }
+        ];
+        const { run, calls } = setup(() => responses.shift());
+        const result = await run({ ...state, maxAttempts: 2 });
+
+        assert.strictEqual(calls.prompts.length, 2);
+        assert.match(calls.prompts[1], /previous response was invalid/i);
+        assert.deepStrictEqual(result.outputStructure, [{ text: "sum(1)", description: "valid" }]);
+    });
+
+    test("retries snippets that do not correspond to source code", async () => {
+        const responses = [
+            { results: [{ text: "different()", description: "wrong" }] },
+            { results: [{ text: "sum(1)", description: "correct" }] }
+        ];
+        const { run, calls } = setup(() => responses.shift());
+        const result = await run({ ...state, maxAttempts: 1 });
+
+        assert.strictEqual(calls.prompts.length, 2);
+        assert.deepStrictEqual(result.outputStructure, [{ text: "sum(1)", description: "correct" }]);
+    });
+
+    test("accepts matching source snippets with different Windows and Unix line endings", async () => {
+        const { run } = setup(() => ({
+            results: [{ text: "function f() {\n return sum(1)\n}", description: "explains f" }]
+        }));
+        const result = await run({
+            ...state,
+            llmType: "OllamaModel",
+            inputCode: "function f() {\r\n return sum(1)\r\n}"
+        });
+
+        assert.deepStrictEqual(result.outputStructure, [
+            { text: "function f() {\n return sum(1)\n}", description: "explains f" }
+        ]);
+    });
+
+    test("limits imported code and documentation to the configured context budget", async () => {
+        const { run, calls } = setup(() => ({ results: [] }));
+        await run({
+            ...state,
+            llmType: "OllamaModel",
+            numCtx: 4096,
+            importedConstructs: { sum: { code: "SUM_SOURCE ".repeat(700) } },
+            documentationContext: "DOCUMENTATION ".repeat(700)
+        });
+
+        assert.ok(calls.prompts[0].includes("SUM_SOURCE"));
+        assert.ok(calls.prompts[0].includes("DOCUMENTATION"));
+        assert.ok((calls.prompts[0].match(/Context truncated to fit/g) || []).length >= 2);
+    });
+
+    test("rejects source that cannot fit the estimated context before creating a model", async () => {
+        const { run, calls } = setup(() => ({ results: [] }));
+        await assert.rejects(run({ ...state, llmType: "OllamaModel", inputCode: "x".repeat(20000) }), /exceed the estimated/);
+        assert.strictEqual(calls.states.length, 0);
+    });
+
     test("propagates model errors", async () => {
         const { run } = setup(() => { throw new Error("401 invalid key"); });
         await assert.rejects(run(state), /401 invalid key/);
@@ -126,8 +187,10 @@ suite("llmFactory", () => {
     suite("ollama", () => {
         function setup({ installed = [], failing, pullError, chatResponse } = {}) {
             const urls = [];
+            const requests = [];
             const factory = load(async (url, options) => {
                 urls.push(url);
+                requests.push({ url, options });
                 if (failing === "network") throw new Error("ECONNREFUSED");
                 if (url.endsWith("/api/chat") && chatResponse) return chatResponse(url, options);
                 return {
@@ -142,7 +205,7 @@ suite("llmFactory", () => {
             const create = () => factory.createLLM("OllamaModel", {
                 modelName: "qwen", baseUrl: "http://host", numCtx: 2048, notify: (m) => messages.push(m)
             });
-            return { create, factory, urls, messages };
+            return { create, factory, urls, requests, messages };
         }
 
         test("uses an installed model with the given host and context size", async () => {
@@ -190,9 +253,10 @@ suite("llmFactory", () => {
         });
 
         test("downloads a missing model and reports the progress", async () => {
-            const { create, urls, messages } = setup();
+            const { create, urls, requests, messages } = setup();
             await create();
             assert.strictEqual(urls[1], "http://host/api/pull");
+            assert.strictEqual(requests[1].options.timeout, 1800000);
             assert.strictEqual(messages.length, 2);
         });
 

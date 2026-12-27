@@ -105,6 +105,7 @@ Complete the Theory of Mind quiz (`TARS: Theory Of Mind Profiler`) before runnin
 | `npm run test:system` | System tests: the extension runs in a real VS Code on the sample project in `test/system/workspace` |
 
 The manual system tests (WebViews, real LLM, packaging) are described in [docs/system-test-plan.md](docs/system-test-plan.md).
+Starting the extension with F5 runs `npm: compile` first, producing an unminified development bundle with source maps in the ignored `dist/` directory.
 
 ---
 
@@ -142,13 +143,16 @@ Then, using **Perspective Taking**, the LLM adjusts its explanations as if it we
 
 ### Additional Resources
 
-The repository also includes a `/misc` folder containing additional material related to the project:
+The repository includes additional project and evaluation material:
 
 - `survey/`  
-  Contains the survey questions and the collected answers used during the evaluation phase.
+  In `/misc`, contains the survey questions and collected answers used during the evaluation phase.
 
-- `.vsix` file  
-  The executable package of the VS Code extension, which can be installed directly in Visual Studio Code.
+- [CR2 implementation](docs/CR2_IMPLEMENTATION.md)
+  Documents the Ollama integration, RAG workflow, tests and local measurements.
+
+- [CR2 evaluation](docs/cr2-ollama-evaluation.md)
+  Records the preliminary results and the remaining OpenAI/survey comparison.
 
 ---
 

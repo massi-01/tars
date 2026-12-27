@@ -5,6 +5,7 @@ const { configureTars } = require('./configureTarsCommand');
 const { isStubMode } = require('../config/extensionConfig');
 const { formatProfileForPrompt } = require('../services/profileService');
 const { logger } = require('../utils/logger');
+const { getProviderCapabilitiesByName } = require('../agent/providerCapabilities');
 
 // Used in stub mode when nothing is configured. They are never saved.
 const STUB_CONFIG = { provider: 'stub', llmName: 'stub-model' };
@@ -33,6 +34,7 @@ async function explainCodeCommand(services) {
     // If the user closes a view without saving there is nothing to explain
     const config = configService.getConfig() || (stubMode ? STUB_CONFIG : await configureTars(services));
     if (!config) return;
+    const providerCapabilities = getProviderCapabilitiesByName(config.provider);
     const profile = profileService.getProfile() || (stubMode ? STUB_PROFILE : await runTomQuiz(services));
     if (!profile) return;
     const userProfile = formatProfileForPrompt(profile);
@@ -66,6 +68,7 @@ async function explainCodeCommand(services) {
     let elementIndex = 0;
     let decorationCount = 0;
     let agentErrorCount = 0;
+    let emptyExplanationCount = 0;
 
     for (const construct of targets) {
         let explanations;
@@ -85,6 +88,7 @@ async function explainCodeCommand(services) {
         }
 
         if (explanations.length === 0) {
+            emptyExplanationCount += 1;
             logger.warn('agent', `No explanations returned for ${construct.name || 'selected code'}.`);
         } else {
             logger.info('agent', `Received ${explanations.length} explanation(s) for ${construct.name || 'selected code'}.`);
@@ -97,7 +101,7 @@ async function explainCodeCommand(services) {
             const rawText = document.getText(construct.range).replace(/\s+/g, ' ').trim();
 
             if (
-                config.provider === 'ollama' &&
+                providerCapabilities.anchorUnmatchedSingleExplanation &&
                 targets.length === 1 &&
                 explanations.length === 1 &&
                 !rawText.includes(matchText.replace(/\s+/g, ' ').trim()) &&
@@ -132,15 +136,16 @@ async function explainCodeCommand(services) {
             }
         }
 
-        if (agentErrorCount === 0 && decorationCount === 0) {
-            const message = elementIndex === 0
-                ? 'The model returned no explanations. Check Output > TARS for details.'
-                : 'The model returned explanations, but none could be placed beside the source code. Try selecting the exact code to explain.';
-            vscode.window.showWarningMessage(message);
-        }
-        logger.info('agent', `Placed ${decorationCount} inline decoration(s) so far.`);
     }
 
+    if (agentErrorCount === 0 && decorationCount === 0) {
+        const message = emptyExplanationCount === targets.length
+            ? 'The model returned no explanations. Check Output > TARS for details.'
+            : 'The model returned explanations, but none could be placed beside the source code. Try selecting the exact code to explain.';
+        vscode.window.showWarningMessage(message);
+    }
+
+    logger.info('agent', `Placed ${decorationCount} inline decoration(s) across ${targets.length} target(s).`);
     if (agentErrorCount > 0) {
         logger.warn('agent', `Explanation finished with ${agentErrorCount} target error(s).`);
     } else {

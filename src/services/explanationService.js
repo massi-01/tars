@@ -1,12 +1,7 @@
 const { performance } = require('perf_hooks');
-const { LLMType } = require('../config/constants');
 const { CacheService } = require('./cacheService');
 const { logger } = require('../utils/logger');
-
-const PROVIDER_TO_LLM_TYPE = {
-    openai: LLMType.OPENAI,
-    ollama: LLMType.OLLAMA
-};
+const { getProviderCapabilitiesByName } = require('../agent/providerCapabilities');
 
 /**
  * Produces the explanations of a code construct (documentation, cache, agent).
@@ -27,13 +22,14 @@ class ExplanationService {
 
     /** @returns {Promise<{ text: string, description: string }[]>} */
     async explainConstruct({ construct, config, userProfile, importedConstructs, stubMode }) {
+        const providerCapabilities = getProviderCapabilitiesByName(config.provider);
         const cacheKey = CacheService.buildKey({
             sourceCode: construct.sourceCode,
             userProfile,
             provider: config.provider,
             llmName: config.llmName,
             stubMode,
-            promptVersion: config.provider === 'ollama' ? 'ollama-v2' : undefined
+            promptVersion: providerCapabilities.promptVersion
         });
         const cached = this.cacheService.get(cacheKey);
         if (cached) {
@@ -50,7 +46,7 @@ class ExplanationService {
             result = await this.agent.invoke({
                 modelName: config.llmName,
                 inputCode: construct.sourceCode,
-                llmType: PROVIDER_TO_LLM_TYPE[config.provider],
+                llmType: providerCapabilities.llmType,
                 maxAttempts: 3,
                 userProfile,
                 llmAPI: config.apiKey,

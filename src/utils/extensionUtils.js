@@ -58,54 +58,55 @@ function distributeExplanationAcrossLines(explanation, numberOfLines) {
     return lines.map(w => w.join(" "));
 }
 
-function normalizeChar(c) {
-    if (c === ' ' || c === '\t' || c === '\n' || c === '\r') {
-        return ' ';
-    }
-    return c;
-}
+function normalizeWithOffsets(value) {
+    const characters = [];
+    const starts = [];
+    const ends = [];
+    let whitespaceStart = -1;
 
-function compressWhitespace(str) {
-    return str
-        .split('')
-        .map(normalizeChar)
-        .join('')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
-function findLooseMatchIndex(documentText, matchText) {
-    const target = compressWhitespace(matchText);
-    const normalizedDoc = compressWhitespace(documentText);
-    const indices = [];
-
-    let searchStart = 0;
-
-    while (searchStart < normalizedDoc.length) {
-        const semanticIndex = normalizedDoc.indexOf(target, searchStart);
-        if (semanticIndex === -1) break;
-
-        let docIndex = 0;
-        let normIndex = 0;
-
-        while (docIndex < documentText.length && normIndex < semanticIndex) {
-            const normChar = normalizeChar(documentText[docIndex]);
-            if (normChar === ' ') {
-                while (docIndex < documentText.length && normalizeChar(documentText[docIndex]) === ' ') {
-                    docIndex++;
-                }
-                normIndex++;
-            } else {
-                docIndex++;
-                normIndex++;
+    for (let index = 0; index < value.length; index++) {
+        if (/\s/.test(value[index])) {
+            if (characters.length > 0 && whitespaceStart === -1) {
+                whitespaceStart = index;
             }
+            continue;
         }
 
-        indices.push(docIndex);
-        searchStart = semanticIndex + target.length;
+        if (whitespaceStart !== -1) {
+            characters.push(' ');
+            starts.push(whitespaceStart);
+            ends.push(index);
+            whitespaceStart = -1;
+        }
+        characters.push(value[index]);
+        starts.push(index);
+        ends.push(index + 1);
     }
 
-    return indices;
+    return { text: characters.join(''), starts, ends };
+}
+
+function findLooseMatchRanges(documentText, matchText) {
+    const target = normalizeWithOffsets(matchText).text;
+    if (!target) return [];
+
+    const normalizedDocument = normalizeWithOffsets(documentText);
+    const matches = [];
+    let searchStart = 0;
+
+    while (searchStart < normalizedDocument.text.length) {
+        const normalizedStart = normalizedDocument.text.indexOf(target, searchStart);
+        if (normalizedStart === -1) break;
+
+        const normalizedEnd = normalizedStart + target.length - 1;
+        matches.push({
+            startIndex: normalizedDocument.starts[normalizedStart],
+            endIndex: normalizedDocument.ends[normalizedEnd]
+        });
+        searchStart = normalizedStart + target.length;
+    }
+
+    return matches;
 }
 
 /** Renders the explanations in the editor and keeps track of them, so they can be hidden or removed. */
@@ -148,9 +149,9 @@ class DecorationManager {
     }
 
     decorateExplanation(editor, document, element, elementIndex, matchText) {
-        const matchIndices = findLooseMatchIndex(document.getText(), matchText);
+        const matchRanges = findLooseMatchRanges(document.getText(), matchText);
 
-        if (matchIndices.length === 0) {
+        if (matchRanges.length === 0) {
             console.warn("⚠️ Match not found for matchText:");
             console.warn(matchText);
             return [];
@@ -159,11 +160,10 @@ class DecorationManager {
         const explanation = element["description"];
         const allDecorations = [];
 
-        for (const startIndex of matchIndices) {
+        for (const { startIndex, endIndex } of matchRanges) {
             if (this.decoratedIndexes.includes(startIndex)) {
                 continue;
             }
-            const endIndex = startIndex + matchText.length;
             const startPosition = document.positionAt(startIndex);
             const endPosition = document.positionAt(endIndex);
             const range = new vscode.Range(startPosition, endPosition);

@@ -1,9 +1,11 @@
 node_modules
 .vscode-test/
+dist/
 
 *.env
 *.DS_Store
 *.pdf
+*.vsix
 **/explanationCache.json
 explanationCache.json
 coverage/

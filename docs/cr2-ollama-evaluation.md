@@ -53,3 +53,14 @@ La latenza aumenta sensibilmente su workflow grandi e con RAG; il modello locale
 - Mancano repliche sufficienti per una mediana statistica.
 - Mancano dati OpenAI comparabili nello stesso hardware e sugli stessi snippet.
 - Il test RAG usa un indice in memoria: occorre indicizzare di nuovo dopo il riavvio dell'Extension Development Host.
+
+## Follow-up CR2
+
+- Il prompt limita contesto RAG e codice importato rispetto a `numCtx`, riserva spazio per la risposta e segnala i contenuti abbreviati. Se il codice sorgente da spiegare e' gia' troppo grande per il budget stimato, TARS mostra un errore invece di inviare un prompt che Ollama potrebbe troncare.
+- Output con schema non valido o frammenti che non corrispondono al codice in ordine vengono ritentati fino a tre volte. Il confronto normalizza gli spazi e le fine riga; resta il fallback Ollama per una singola spiegazione non ancorabile.
+- I fixture dei test di sistema sono normalizzati a LF, mentre i test unitari verificano esplicitamente che le decorazioni coprano l'ultima riga anche quando il documento usa CRLF.
+- Prompt, structured output, parsing, versione cache e fallback sono configurati centralmente per provider.
+
+## Protocollo per il confronto futuro
+
+Per il confronto con OpenAI e con il survey, usare lo stesso insieme fisso di esempi, profilo ToM e documentazione RAG; ripetere ogni caso almeno cinque volte e riportare mediana e 95° percentile della latenza. Registrare inoltre percentuale di risposte con JSON valido e percentuale di spiegazioni agganciate al codice sorgente. Il confronto e' ancora da eseguire: mancano le misurazioni OpenAI e i risultati del survey.

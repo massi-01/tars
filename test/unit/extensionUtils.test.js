@@ -2,7 +2,6 @@ const assert = require("assert");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { loadModule, loadModules } = require("./helpers/loadModule");
-const { knownBug } = require("./helpers/knownBug");
 const { createVscodeMock, createDocument, createEditor } = require("./helpers/vscodeMock");
 
 suite("extensionUtils", () => {
@@ -27,12 +26,36 @@ suite("extensionUtils", () => {
         assert.deepStrictEqual(linesOf(decorate("a();\nif (x) {\n\t\tb();\n}", "if (x) { b();")), [1, 2]);
     });
 
+    test("decorates the final line when source and response use different line endings", () => {
+        const source = "function f() {\r\n  a();\r\n}\r\n";
+        assert.deepStrictEqual(
+            linesOf(decorate(source, "function f() {\n  a();\n}")),
+            [0, 1, 2]
+        );
+    });
+
     test("decorates every occurrence of the same code", () => {
         assert.deepStrictEqual(linesOf(decorate("run();\nstop();\nrun();", "run();")), [0, 2]);
     });
 
+    test("decorates the right line when the document starts with a blank line", () => {
+        assert.deepStrictEqual(linesOf(decorate("\nfoo();\nbar();", "bar();")), [2]);
+    });
+
     test("returns nothing when the code is not in the document", () => {
         assert.deepStrictEqual(decorate("a();", "b();"), []);
+    });
+
+    test("an empty match does not freeze the extension", () => {
+        const script = `
+            const { loadModule } = require("./test/unit/helpers/loadModule");
+            const { createVscodeMock, createDocument } = require("./test/unit/helpers/vscodeMock");
+            const { DecorationManager } = loadModule("src/utils/extensionUtils.js", { vscode: createVscodeMock() });
+            new DecorationManager().decorateExplanation({ setDecorations() {} }, createDocument("a();"), { description: "d" }, 1, "");`;
+        const { status } = spawnSync(process.execPath, ["--max-old-space-size=64", "-e", script], {
+            cwd: path.resolve(__dirname, "../.."), timeout: 10000
+        });
+        assert.strictEqual(status, 0);
     });
 
     test("uses a text color readable in the current theme", () => {
@@ -47,22 +70,6 @@ suite("extensionUtils", () => {
         assert.strictEqual(color(), "black");
     });
 
-    knownBug("decorates the right line when the document starts with a blank line", () => {
-        assert.deepStrictEqual(linesOf(decorate("\nfoo();\nbar();", "bar();")), [2]);
-    });
-
-    knownBug("an empty text does not freeze the extension", () => {
-        // Infinite loop until memory is exhausted: it must run in a separate process.
-        const script = `
-            const { loadModule } = require("./test/unit/helpers/loadModule");
-            const { createVscodeMock, createDocument } = require("./test/unit/helpers/vscodeMock");
-            const { DecorationManager } = loadModule("src/utils/extensionUtils.js", { vscode: createVscodeMock() });
-            new DecorationManager().decorateExplanation({ setDecorations() {} }, createDocument("a();"), { description: "d" }, 1, "");`;
-        const { status } = spawnSync(process.execPath, ["--max-old-space-size=64", "-e", script], {
-            cwd: path.resolve(__dirname, "../.."), timeout: 10000
-        });
-        assert.strictEqual(status, 0);
-    });
 });
 
 suite("toggleDecorations", () => {

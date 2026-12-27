@@ -1,4 +1,4 @@
-# CR2 - Supporto ai modelli Ollama locali
+# CR2 - Supporto ai modelli Ollama locali: implementazione
 
 ## Obiettivo
 

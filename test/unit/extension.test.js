@@ -12,8 +12,8 @@ suite("extension", () => {
         return { vscode, context };
     }
 
-    test("activates after startup so contributed commands are registered", () => {
-        assert.ok(manifest.activationEvents.includes("onStartupFinished"));
+    test("activates and registers contributed commands without starting at launch", () => {
+        assert.ok(!(manifest.activationEvents || []).includes("onStartupFinished"));
         const { vscode } = activate();
         assert.ok(vscode.registeredCommands["tars.configure-tars"]);
     });

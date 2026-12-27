@@ -4,6 +4,8 @@ const { DEFAULT_OLLAMA_URL, DEFAULT_NUM_CTX } = require("../../config/constants"
 const { logger } = require("../../utils/logger");
 const { configureOllamaNodeFetch } = require("./ollamaTransport");
 
+const OLLAMA_PULL_TIMEOUT = 30 * 60 * 1000;
+
 class TarsChatOllama extends ChatOllama {
     constructor(options) {
         super(options);
@@ -77,7 +79,7 @@ const ollamaProvider = {
         if (!models.includes(modelName)) {
             notify(`Pulling Ollama model: ${modelName}\n It may require some time.`);
             const response = await request(`${host}/api/pull`, {
-                timeout: 300000,
+                timeout: OLLAMA_PULL_TIMEOUT,
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name: modelName, stream: false })

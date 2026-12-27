@@ -88,9 +88,30 @@ function extractUsedConstructs(inputCode, importedConstructs) {
     return usedCodes.join("\n\n");
 }
 
+function validateExplanationCode(results, inputCode, allowUnmatchedSingle = false) {
+    const source = inputCode.replace(/\s+/g, " ").trim();
+    let searchStart = 0;
+
+    for (let index = 0; index < results.length; index++) {
+        const code = results[index].text.replace(/\s+/g, " ").trim();
+        if (!code) {
+            return `Explanation ${index + 1} contains empty source text.`;
+        }
+        const matchIndex = source.indexOf(code, searchStart);
+        if (matchIndex === -1) {
+            if (allowUnmatchedSingle && results.length === 1) return undefined;
+            return `Explanation ${index + 1} does not match the source code in order.`;
+        }
+        searchStart = matchIndex + code.length;
+    }
+
+    return undefined;
+}
+
 module.exports = {
     doubleBraces: escapeCurlyBraces,
     cleanLLMAnswer,
     parseJsonFromResponse,
-    extractUsedConstructs
+    extractUsedConstructs,
+    validateExplanationCode
 }
