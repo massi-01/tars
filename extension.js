@@ -18,6 +18,7 @@ const { createStubChatModel } = require('./src/stubs/stubChatModel');
 const { DecorationManager } = require('./src/utils/extensionUtils');
 const { logger } = require('./src/utils/logger');
 const { ConfigurableEmbeddings } = require('./src/vectorDB/embeddingsModel');
+const { registerControlCenter } = require('./src/views/controlCenterView');
 
 /**
  * Composition root: the only place where the services are created and connected.
@@ -87,8 +88,12 @@ function activate(context) {
         'tars.flushDB': () => services.ragService.flush()
     };
 
+    const controlCenter = registerControlCenter(services);
+    context.subscriptions.push(controlCenter);
+
     for (const [name, callback] of Object.entries(commands)) {
-        context.subscriptions.push(vscode.commands.registerCommand(name, callback));
+        context.subscriptions.push(vscode.commands.registerCommand(name,
+            (...args) => controlCenter.runCommand(name, callback, ...args)));
     }
 
     return context.extensionMode === vscode.ExtensionMode.Test ? services : undefined;

@@ -17,6 +17,23 @@
     "url": "https://github.com/leotodisco/tars"
   },
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "tars",
+          "title": "TARS",
+          "icon": "media/tars-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "tars": [
+        {
+          "id": "tars.controlCenter",
+          "name": "Control Center"
+        }
+      ]
+    },
     "configuration": {
       "title": "TARS",
       "properties": {

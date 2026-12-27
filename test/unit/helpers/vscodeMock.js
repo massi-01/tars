@@ -29,23 +29,57 @@ const SymbolKind = {
     Enum: 9, Interface: 10, Function: 11, Variable: 12, Constant: 13, Struct: 22, TypeParameter: 25
 };
 
+class MockEventEmitter {
+    constructor() {
+        this.listeners = new Set();
+        this.event = (listener) => {
+            this.listeners.add(listener);
+            return { dispose: () => this.listeners.delete(listener) };
+        };
+    }
+
+    fire(value) {
+        for (const listener of this.listeners) listener(value);
+    }
+
+    dispose() {
+        this.listeners.clear();
+    }
+}
+
 function createVscodeMock({ settings = {} } = {}) {
     const messages = { info: [], warning: [], error: [] };
     const panels = [];
     const output = [];
     const progressReports = [];
     const registeredCommands = {};
+    const registeredTreeViews = {};
+    const activeEditorChanges = new MockEventEmitter();
+    const configurationChanges = new MockEventEmitter();
 
     return {
         Position,
         Range,
+        EventEmitter: MockEventEmitter,
+        ThemeColor: class ThemeColor {
+            constructor(id) { this.id = id; }
+        },
         SymbolKind,
         ProgressLocation: { Notification: 15 },
         Uri: { joinPath: (base, ...parts) => ({ fsPath: path.join(base.fsPath, ...parts) }) },
         ExtensionMode: { Production: 1, Development: 2, Test: 3 },
         ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3 },
+        TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
+        ThemeIcon: class ThemeIcon {
+            constructor(id) { this.id = id; }
+        },
         ViewColumn: { One: 1, Beside: -2 },
         window: {
+            registerTreeDataProvider: (id, provider) => {
+                registeredTreeViews[id] = provider;
+                return { dispose() { delete registeredTreeViews[id]; } };
+            },
+            onDidChangeActiveTextEditor: activeEditorChanges.event,
             activeTextEditor: undefined,
             activeColorTheme: { kind: 2 },
             showInformationMessage: (m) => { messages.info.push(m); },
@@ -55,7 +89,7 @@ function createVscodeMock({ settings = {} } = {}) {
                 messages.progress = options;
                 return task({ report: (progress) => { progressReports.push(progress); } });
             },
-            createTextEditorDecorationType: (options) => ({ options }),
+            createTextEditorDecorationType: (options) => ({ options, dispose() { this.disposed = true; } }),
             createOutputChannel: () => ({ appendLine: (line) => { output.push(line); } }),
             createWebviewPanel: (id, title, _column, options) => {
                 let onDispose = () => { };
@@ -84,6 +118,7 @@ function createVscodeMock({ settings = {} } = {}) {
             }
         },
         workspace: {
+            onDidChangeConfiguration: configurationChanges.event,
             workspaceFolders: undefined,
             getConfiguration: (section) => ({
                 get: (key, defaultValue) => settings[`${section}.${key}`] ?? defaultValue
@@ -99,6 +134,9 @@ function createVscodeMock({ settings = {} } = {}) {
             }
         },
         // test-only handles
+        registeredTreeViews,
+        activeEditorChanges,
+        configurationChanges,
         settings,
         messages,
         panels,

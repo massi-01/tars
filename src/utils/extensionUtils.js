@@ -18,22 +18,16 @@ function getMaxLineLength(document, startLine, endLine) {
 /**
  * Creates a VSCode decoration type to visually display explanations alongside code.
  * @param {string} contentText
- * @param {string} borderColor
+ * @param {vscode.ThemeColor} borderColor
  * @returns {vscode.TextEditorDecorationType}
  */
 function createDecorationType(contentText, borderColor) {
-    const isDarkTheme =
-        vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Dark ||
-        vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.HighContrast;
-
-    const textColor = isDarkTheme ? 'gray' : 'black';
-
     return vscode.window.createTextEditorDecorationType({
         isWholeLine: true,
         after: {
             contentText: `  ${contentText}`,
-            color: textColor,
-            fontWeight: "100",
+            color: new vscode.ThemeColor("editorInlayHint.foreground"),
+            fontWeight: "normal",
         },
         borderColor: borderColor,
         borderStyle: 'solid',
@@ -86,7 +80,12 @@ function normalizeWithOffsets(value) {
     return { text: characters.join(''), starts, ends };
 }
 
+/**
+ * Finds code snippets ignoring differences in whitespace and line endings.
+ * Every normalized character retains its original UTF-16 offset.
+ */
 function findLooseMatchRanges(documentText, matchText) {
+    if (typeof matchText !== 'string') return [];
     const target = normalizeWithOffsets(matchText).text;
     if (!target) return [];
 
@@ -115,24 +114,31 @@ class DecorationManager {
         this.decorations = [];
         this.decorationsVisible = true;
         this.decoratedIndexes = [];
+        this.decorationEditor = undefined;
+    }
+
+    /** The visibility is scoped to the editor that owns the current annotations. */
+    getVisibility(editor = vscode.window.activeTextEditor) {
+        if (!editor || editor !== this.decorationEditor || this.decorations.length === 0) {
+            return 'none';
+        }
+        return this.decorationsVisible ? 'visible' : 'hidden';
     }
 
     clear(editor = vscode.window.activeTextEditor) {
-        if (editor && this.decorations.length > 0) {
-            this.decorations.forEach(({ type }) => {
-                editor.setDecorations(type, []);
-                if (typeof type.dispose === 'function') {
-                    type.dispose();
-                }
-            });
+        for (const { type } of this.decorations) {
+            if (editor && editor === this.decorationEditor) editor.setDecorations(type, []);
+            // Disposing removes the decoration even when the previous editor is not active.
+            if (typeof type.dispose === 'function') type.dispose();
         }
         this.decorations = [];
         this.decoratedIndexes = [];
         this.decorationsVisible = true;
+        this.decorationEditor = undefined;
     }
 
     toggle(editor = vscode.window.activeTextEditor) {
-        if (!editor || this.decorations.length === 0) {
+        if (this.getVisibility(editor) === 'none') {
             return;
         }
         if (this.decorationsVisible) {
@@ -157,6 +163,8 @@ class DecorationManager {
             return [];
         }
 
+        if (this.decorationEditor && this.decorationEditor !== editor) this.clear(editor);
+
         const explanation = element["description"];
         const allDecorations = [];
 
@@ -180,8 +188,8 @@ class DecorationManager {
             const maxLineLength = getMaxLineLength(document, startLine, endLine);
 
             const borderColor = elementIndex % 2 === 0
-                ? "rgb(255, 255, 112)"
-                : "rgba(128, 0, 255, 1)";
+                ? new vscode.ThemeColor("editorInfo.foreground")
+                : new vscode.ThemeColor("editorHint.foreground");
 
             const decorations = explanationLines
                 .slice(0, lineCount)
@@ -210,6 +218,7 @@ class DecorationManager {
 
         this.decorations.push(...allDecorations);
         if (allDecorations.length > 0) {
+            this.decorationEditor = editor;
             this.decorationsVisible = true;
         }
         return allDecorations;
