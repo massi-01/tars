@@ -17,7 +17,8 @@ suite("extension", () => {
         const { vscode, context } = activate();
         const declared = manifest.contributes.commands.map(c => c.command).sort();
         assert.deepStrictEqual(Object.keys(vscode.registeredCommands).sort(), declared);
-        assert.strictEqual(context.subscriptions.length, declared.length + 1); // + output channel
+        assert.strictEqual(context.subscriptions.length, declared.length + 2); // + output channel and control center
+        assert.ok(vscode.registeredTreeViews["tars.controlCenter"]);
     });
 
     test("exposes the services only to the system tests", () => {

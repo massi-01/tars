@@ -34,6 +34,7 @@ function createVscodeMock({ settings = {} } = {}) {
     const panels = [];
     const output = [];
     const registeredCommands = {};
+    const registeredTreeViews = {};
 
     return {
         Position,
@@ -45,8 +46,16 @@ function createVscodeMock({ settings = {} } = {}) {
         Uri: { joinPath: (base, ...parts) => ({ fsPath: path.join(base.fsPath, ...parts) }) },
         ExtensionMode: { Production: 1, Development: 2, Test: 3 },
         ColorThemeKind: { Light: 1, Dark: 2, HighContrast: 3 },
+        TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
+        ThemeIcon: class ThemeIcon {
+            constructor(id) { this.id = id; }
+        },
         ViewColumn: { One: 1, Beside: -2 },
         window: {
+            registerTreeDataProvider: (id, provider) => {
+                registeredTreeViews[id] = provider;
+                return { dispose() { delete registeredTreeViews[id]; } };
+            },
             activeTextEditor: undefined,
             activeColorTheme: { kind: 2 },
             showInformationMessage: (m) => { messages.info.push(m); },
@@ -91,6 +100,7 @@ function createVscodeMock({ settings = {} } = {}) {
             }
         },
         // test-only handles
+        registeredTreeViews,
         settings,
         messages,
         panels,
