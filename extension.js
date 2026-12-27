@@ -88,11 +88,13 @@ function activate(context) {
         'tars.flushDB': () => services.ragService.flush()
     };
 
-    for (const [name, callback] of Object.entries(commands)) {
-        context.subscriptions.push(vscode.commands.registerCommand(name, callback));
-    }
+    const controlCenter = registerControlCenter(services);
+    context.subscriptions.push(controlCenter);
 
-    context.subscriptions.push(registerControlCenter());
+    for (const [name, callback] of Object.entries(commands)) {
+        context.subscriptions.push(vscode.commands.registerCommand(name,
+            (...args) => controlCenter.runCommand(name, callback, ...args)));
+    }
 
     return context.extensionMode === vscode.ExtensionMode.Test ? services : undefined;
 }

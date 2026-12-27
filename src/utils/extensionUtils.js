@@ -102,24 +102,31 @@ class DecorationManager {
         this.decorations = [];
         this.decorationsVisible = true;
         this.decoratedIndexes = [];
+        this.decorationEditor = undefined;
+    }
+
+    /** The visibility is scoped to the editor that owns the current annotations. */
+    getVisibility(editor = vscode.window.activeTextEditor) {
+        if (!editor || editor !== this.decorationEditor || this.decorations.length === 0) {
+            return 'none';
+        }
+        return this.decorationsVisible ? 'visible' : 'hidden';
     }
 
     clear(editor = vscode.window.activeTextEditor) {
-        if (editor && this.decorations.length > 0) {
-            this.decorations.forEach(({ type }) => {
-                editor.setDecorations(type, []);
-                if (typeof type.dispose === 'function') {
-                    type.dispose();
-                }
-            });
+        for (const { type } of this.decorations) {
+            if (editor && editor === this.decorationEditor) editor.setDecorations(type, []);
+            // Disposing removes the decoration even when the previous editor is not active.
+            if (typeof type.dispose === 'function') type.dispose();
         }
         this.decorations = [];
         this.decoratedIndexes = [];
         this.decorationsVisible = true;
+        this.decorationEditor = undefined;
     }
 
     toggle(editor = vscode.window.activeTextEditor) {
-        if (!editor || this.decorations.length === 0) {
+        if (this.getVisibility(editor) === 'none') {
             return;
         }
         if (this.decorationsVisible) {
@@ -143,6 +150,8 @@ class DecorationManager {
             console.warn(matchText);
             return [];
         }
+
+        if (this.decorationEditor && this.decorationEditor !== editor) this.clear(editor);
 
         const explanation = element["description"];
         const allDecorations = [];
@@ -197,6 +206,7 @@ class DecorationManager {
 
         this.decorations.push(...allDecorations);
         if (allDecorations.length > 0) {
+            this.decorationEditor = editor;
             this.decorationsVisible = true;
         }
         return allDecorations;

@@ -114,6 +114,32 @@ suite("toggleDecorations", () => {
         assert.deepStrictEqual(editor.applied, [{ type, ranges: [] }, { type, ranges: [range] }, { type, ranges: [] }]);
     });
 
+    test("does not toggle annotations in another editor and disposes the old types when cleared", () => {
+        const { decorationManager, document, editor } = setup();
+        const [{ type }] = decorationManager.decorateExplanation(editor, document, { description: "d" }, 1, "a();");
+        const other = createEditor(createDocument("b();"));
+        assert.strictEqual(decorationManager.getVisibility(editor), "visible");
+        assert.strictEqual(decorationManager.getVisibility(other), "none");
+        decorationManager.toggle(other);
+        assert.deepStrictEqual(other.applied, []);
+        assert.strictEqual(decorationManager.getVisibility(editor), "visible");
+        decorationManager.clear(other);
+        assert.strictEqual(type.disposed, true);
+        assert.strictEqual(decorationManager.getVisibility(editor), "none");
+        assert.deepStrictEqual(other.applied, []);
+    });
+
+    test("new annotations in another editor replace the previously owned decorations", () => {
+        const { decorationManager, document, editor } = setup();
+        const [{ type }] = decorationManager.decorateExplanation(editor, document, { description: "d" }, 1, "a();");
+        const other = createEditor(createDocument("b();"));
+        decorationManager.decorateExplanation(other, other.document, { description: "d" }, 1, "b();");
+        assert.strictEqual(type.disposed, true);
+        assert.strictEqual(decorationManager.getVisibility(editor), "none");
+        assert.strictEqual(decorationManager.getVisibility(other), "visible");
+        assert.strictEqual(decorationManager.decorations.length, 1);
+    });
+
     test("does nothing without decorations", () => {
         const { decorationManager, editor, toggle } = setup();
         toggle();
