@@ -2,7 +2,6 @@ const assert = require("assert");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { loadModule, loadModules } = require("./helpers/loadModule");
-const { knownBug } = require("./helpers/knownBug");
 const { createVscodeMock, createDocument, createEditor } = require("./helpers/vscodeMock");
 
 suite("extensionUtils", () => {
@@ -35,29 +34,54 @@ suite("extensionUtils", () => {
         assert.deepStrictEqual(decorate("a();", "b();"), []);
     });
 
-    test("uses a text color readable in the current theme", () => {
+    test("uses theme-aware colors and normal font weight", () => {
         const vscode = createVscodeMock();
         const { DecorationManager } = load(vscode);
         const document = createDocument("a();");
-        const color = () => new DecorationManager()
-            .decorateExplanation(createEditor(document), document, { description: "d" }, 1, "a();")[0].type.options.after.color;
+        const decorateWithTheme = (elementIndex) => new DecorationManager()
+            .decorateExplanation(createEditor(document), document, { description: "d" }, elementIndex, "a();")[0].type.options;
 
-        assert.strictEqual(color(), "gray");
+        const decoration = decorateWithTheme(1);
+        assert.strictEqual(decoration.after.color.id, "editorInlayHint.foreground");
+        assert.strictEqual(decoration.after.fontWeight, "normal");
+        assert.strictEqual(decoration.borderColor.id, "editorHint.foreground");
+
         vscode.window.activeColorTheme.kind = vscode.ColorThemeKind.Light;
-        assert.strictEqual(color(), "black");
+        assert.strictEqual(decorateWithTheme(2).borderColor.id, "editorInfo.foreground");
+        assert.strictEqual(decorateWithTheme(2).after.color.id, "editorInlayHint.foreground");
     });
 
-    knownBug("decorates the right line when the document starts with a blank line", () => {
+    test("decorates the right line when the document starts with a blank line", () => {
         assert.deepStrictEqual(linesOf(decorate("\nfoo();\nbar();", "bar();")), [2]);
     });
 
-    knownBug("an empty text does not freeze the extension", () => {
-        // Infinite loop until memory is exhausted: it must run in a separate process.
+    test("decorates every line of a CRLF source when the model uses LF", () => {
+        const text = "start();\r\nfunction f() {\r\n\treturn 1;\r\n}\r\nend();";
+        const snippet = "function f() {\n\treturn 1;\n}";
+        assert.deepStrictEqual(linesOf(decorate(text, snippet)), [1, 2, 3]);
+    });
+
+    test("does not extend the decoration past the snippet when the model uses extra whitespace", () => {
+        assert.deepStrictEqual(linesOf(decorate("a();\nb();\nc();", "a();     b();")), [0, 1]);
+    });
+
+    test("maps offsets with leading indentation, blank lines and Unicode characters", () => {
+        const text = "  \r\nconst label = '😀';\r\n\tfoo();\r\n\r\n\tbar();";
+        assert.deepStrictEqual(linesOf(decorate(text, "foo(); bar();")), [2, 3, 4]);
+    });
+
+    test("an empty or whitespace-only text does not freeze the extension", () => {
+        // Keep isolation: a regression could otherwise exhaust the test runner's memory.
         const script = `
+            const assert = require("assert");
             const { loadModule } = require("./test/unit/helpers/loadModule");
-            const { createVscodeMock, createDocument } = require("./test/unit/helpers/vscodeMock");
+            const { createVscodeMock, createDocument, createEditor } = require("./test/unit/helpers/vscodeMock");
             const { DecorationManager } = loadModule("src/utils/extensionUtils.js", { vscode: createVscodeMock() });
-            new DecorationManager().decorateExplanation({ setDecorations() {} }, createDocument("a();"), { description: "d" }, 1, "");`;
+            const document = createDocument("a();");
+            for (const text of ["", "  ", "\\t\\n", undefined]) {
+                assert.deepStrictEqual(new DecorationManager().decorateExplanation(
+                    createEditor(document), document, { description: "d" }, 1, text), []);
+            }`;
         const { status } = spawnSync(process.execPath, ["--max-old-space-size=64", "-e", script], {
             cwd: path.resolve(__dirname, "../.."), timeout: 10000
         });
@@ -88,6 +112,32 @@ suite("toggleDecorations", () => {
         decorationManager.clear(editor);
         assert.deepStrictEqual(decorationManager.decorations, []);
         assert.deepStrictEqual(editor.applied, [{ type, ranges: [] }, { type, ranges: [range] }, { type, ranges: [] }]);
+    });
+
+    test("does not toggle annotations in another editor and disposes the old types when cleared", () => {
+        const { decorationManager, document, editor } = setup();
+        const [{ type }] = decorationManager.decorateExplanation(editor, document, { description: "d" }, 1, "a();");
+        const other = createEditor(createDocument("b();"));
+        assert.strictEqual(decorationManager.getVisibility(editor), "visible");
+        assert.strictEqual(decorationManager.getVisibility(other), "none");
+        decorationManager.toggle(other);
+        assert.deepStrictEqual(other.applied, []);
+        assert.strictEqual(decorationManager.getVisibility(editor), "visible");
+        decorationManager.clear(other);
+        assert.strictEqual(type.disposed, true);
+        assert.strictEqual(decorationManager.getVisibility(editor), "none");
+        assert.deepStrictEqual(other.applied, []);
+    });
+
+    test("new annotations in another editor replace the previously owned decorations", () => {
+        const { decorationManager, document, editor } = setup();
+        const [{ type }] = decorationManager.decorateExplanation(editor, document, { description: "d" }, 1, "a();");
+        const other = createEditor(createDocument("b();"));
+        decorationManager.decorateExplanation(other, other.document, { description: "d" }, 1, "b();");
+        assert.strictEqual(type.disposed, true);
+        assert.strictEqual(decorationManager.getVisibility(editor), "none");
+        assert.strictEqual(decorationManager.getVisibility(other), "visible");
+        assert.strictEqual(decorationManager.decorations.length, 1);
     });
 
     test("does nothing without decorations", () => {

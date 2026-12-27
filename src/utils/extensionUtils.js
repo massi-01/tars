@@ -18,22 +18,16 @@ function getMaxLineLength(document, startLine, endLine) {
 /**
  * Creates a VSCode decoration type to visually display explanations alongside code.
  * @param {string} contentText
- * @param {string} borderColor
+ * @param {vscode.ThemeColor} borderColor
  * @returns {vscode.TextEditorDecorationType}
  */
 function createDecorationType(contentText, borderColor) {
-    const isDarkTheme =
-        vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.Dark ||
-        vscode.window.activeColorTheme.kind === vscode.ColorThemeKind.HighContrast;
-
-    const textColor = isDarkTheme ? 'gray' : 'black';
-
     return vscode.window.createTextEditorDecorationType({
         isWholeLine: true,
         after: {
             contentText: `  ${contentText}`,
-            color: textColor,
-            fontWeight: "100",
+            color: new vscode.ThemeColor("editorInlayHint.foreground"),
+            fontWeight: "normal",
         },
         borderColor: borderColor,
         borderStyle: 'solid',
@@ -58,54 +52,48 @@ function distributeExplanationAcrossLines(explanation, numberOfLines) {
     return lines.map(w => w.join(" "));
 }
 
-function normalizeChar(c) {
-    if (c === ' ' || c === '\t' || c === '\n' || c === '\r') {
-        return ' ';
-    }
-    return c;
-}
+/**
+ * Finds code snippets ignoring differences in whitespace and line endings.
+ * Every character in the normalized document retains its original UTF-16
+ * offset, so both ends of a match refer to the real editor document.
+ */
+function findLooseMatchRanges(documentText, matchText) {
+    if (typeof matchText !== 'string') return [];
+    const target = matchText.replace(/\s+/g, ' ').trim();
+    if (!target) return [];
 
-function compressWhitespace(str) {
-    return str
-        .split('')
-        .map(normalizeChar)
-        .join('')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
-function findLooseMatchIndex(documentText, matchText) {
-    const target = compressWhitespace(matchText);
-    const normalizedDoc = compressWhitespace(documentText);
-    const indices = [];
-
-    let searchStart = 0;
-
-    while (searchStart < normalizedDoc.length) {
-        const semanticIndex = normalizedDoc.indexOf(target, searchStart);
-        if (semanticIndex === -1) break;
-
-        let docIndex = 0;
-        let normIndex = 0;
-
-        while (docIndex < documentText.length && normIndex < semanticIndex) {
-            const normChar = normalizeChar(documentText[docIndex]);
-            if (normChar === ' ') {
-                while (docIndex < documentText.length && normalizeChar(documentText[docIndex]) === ' ') {
-                    docIndex++;
-                }
-                normIndex++;
-            } else {
-                docIndex++;
-                normIndex++;
+    const normalized = [];
+    const offsets = [];
+    for (const match of documentText.matchAll(/\s+|\S+/g)) {
+        const token = match[0];
+        const start = match.index;
+        if (/^\s/.test(token)) {
+            // Compress interior whitespace; omit leading and trailing whitespace.
+            if (normalized.length && start + token.length < documentText.length) {
+                normalized.push(' ');
+                offsets.push(start);
+            }
+        } else {
+            for (let i = 0; i < token.length; i++) {
+                normalized.push(token[i]);
+                offsets.push(start + i);
             }
         }
-
-        indices.push(docIndex);
-        searchStart = semanticIndex + target.length;
     }
 
-    return indices;
+    const normalizedDoc = normalized.join('');
+    const ranges = [];
+    let searchStart = 0;
+    while (searchStart < normalizedDoc.length) {
+        const index = normalizedDoc.indexOf(target, searchStart);
+        if (index === -1) break;
+        ranges.push({
+            startIndex: offsets[index],
+            endIndex: offsets[index + target.length - 1] + 1
+        });
+        searchStart = index + target.length;
+    }
+    return ranges;
 }
 
 /** Renders the explanations in the editor and keeps track of them, so they can be hidden or removed. */
@@ -114,24 +102,31 @@ class DecorationManager {
         this.decorations = [];
         this.decorationsVisible = true;
         this.decoratedIndexes = [];
+        this.decorationEditor = undefined;
+    }
+
+    /** The visibility is scoped to the editor that owns the current annotations. */
+    getVisibility(editor = vscode.window.activeTextEditor) {
+        if (!editor || editor !== this.decorationEditor || this.decorations.length === 0) {
+            return 'none';
+        }
+        return this.decorationsVisible ? 'visible' : 'hidden';
     }
 
     clear(editor = vscode.window.activeTextEditor) {
-        if (editor && this.decorations.length > 0) {
-            this.decorations.forEach(({ type }) => {
-                editor.setDecorations(type, []);
-                if (typeof type.dispose === 'function') {
-                    type.dispose();
-                }
-            });
+        for (const { type } of this.decorations) {
+            if (editor && editor === this.decorationEditor) editor.setDecorations(type, []);
+            // Disposing removes the decoration even when the previous editor is not active.
+            if (typeof type.dispose === 'function') type.dispose();
         }
         this.decorations = [];
         this.decoratedIndexes = [];
         this.decorationsVisible = true;
+        this.decorationEditor = undefined;
     }
 
     toggle(editor = vscode.window.activeTextEditor) {
-        if (!editor || this.decorations.length === 0) {
+        if (this.getVisibility(editor) === 'none') {
             return;
         }
         if (this.decorationsVisible) {
@@ -148,22 +143,23 @@ class DecorationManager {
     }
 
     decorateExplanation(editor, document, element, elementIndex, matchText) {
-        const matchIndices = findLooseMatchIndex(document.getText(), matchText);
+        const matchRanges = findLooseMatchRanges(document.getText(), matchText);
 
-        if (matchIndices.length === 0) {
+        if (matchRanges.length === 0) {
             console.warn("⚠️ Match not found for matchText:");
             console.warn(matchText);
             return [];
         }
 
+        if (this.decorationEditor && this.decorationEditor !== editor) this.clear(editor);
+
         const explanation = element["description"];
         const allDecorations = [];
 
-        for (const startIndex of matchIndices) {
+        for (const { startIndex, endIndex } of matchRanges) {
             if (this.decoratedIndexes.includes(startIndex)) {
                 continue;
             }
-            const endIndex = startIndex + matchText.length;
             const startPosition = document.positionAt(startIndex);
             const endPosition = document.positionAt(endIndex);
             const range = new vscode.Range(startPosition, endPosition);
@@ -180,8 +176,8 @@ class DecorationManager {
             const maxLineLength = getMaxLineLength(document, startLine, endLine);
 
             const borderColor = elementIndex % 2 === 0
-                ? "rgb(255, 255, 112)"
-                : "rgba(128, 0, 255, 1)";
+                ? new vscode.ThemeColor("editorInfo.foreground")
+                : new vscode.ThemeColor("editorHint.foreground");
 
             const decorations = explanationLines
                 .slice(0, lineCount)
@@ -210,6 +206,7 @@ class DecorationManager {
 
         this.decorations.push(...allDecorations);
         if (allDecorations.length > 0) {
+            this.decorationEditor = editor;
             this.decorationsVisible = true;
         }
         return allDecorations;

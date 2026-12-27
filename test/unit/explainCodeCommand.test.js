@@ -109,7 +109,7 @@ suite("explainCodeCommand", () => {
 
     test("first run: asks for configuration and profile, then uses them", async () => {
         const { vscode, run, calls, QUESTIONS } = setup({ stubMode: false, invoke: answer("a();"), state: {} });
-        const answers = Object.fromEntries(QUESTIONS.map(q => [q.key, q.options[0]]));
+        const answers = Object.fromEntries(QUESTIONS.map(q => [q.key, q.key === "languages" ? [q.options[0]] : q.options[0]]));
         const running = run();
 
         vscode.panels[0].send({ type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" } });
@@ -119,7 +119,7 @@ suite("explainCodeCommand", () => {
 
         assert.strictEqual(calls[0].llmAPI, "sk-1");
         assert.doesNotMatch(calls[0].userProfile, /N\/A/);
-        for (const value of Object.values(answers)) assert.ok(calls[0].userProfile.includes(value), value);
+        for (const value of Object.values(answers).flat()) assert.ok(calls[0].userProfile.includes(value), value);
     });
 
     test("first run: stops when a view is closed without saving", async () => {

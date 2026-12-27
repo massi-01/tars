@@ -1,4 +1,5 @@
 const assert = require("assert");
+const { validProfileAnswers } = require("./helpers/profileAnswers");
 const { loadModule, createFakeFs } = require("./helpers/loadModule");
 const { createVscodeMock, createContext } = require("./helpers/vscodeMock");
 const manifest = require("../../package.json");
@@ -16,7 +17,8 @@ suite("extension", () => {
         const { vscode, context } = activate();
         const declared = manifest.contributes.commands.map(c => c.command).sort();
         assert.deepStrictEqual(Object.keys(vscode.registeredCommands).sort(), declared);
-        assert.strictEqual(context.subscriptions.length, declared.length + 1); // + output channel
+        assert.strictEqual(context.subscriptions.length, declared.length + 2); // + output channel and control center
+        assert.ok(vscode.registeredTreeViews["tars.controlCenter"]);
     });
 
     test("exposes the services only to the system tests", () => {
@@ -37,7 +39,7 @@ suite("extension", () => {
         assert.match(lastMessage(), /Tars Help/);
 
         const quiz = run("tars.tom");
-        vscode.panels[0].send({ type: "saveConfig", value: { experience: "Expert" } });
+        vscode.panels[0].send({ type: "saveConfig", value: validProfileAnswers() });
         await quiz;
         const configuration = run("tars.configure-tars");
         vscode.panels[1].send({ type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" } });

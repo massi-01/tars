@@ -7,7 +7,16 @@ suite("stubChatModel", () => {
 
     test("splits the code into a first line plus blocks of three lines, copied verbatim", () => {
         const { results } = buildStubResponse({ inputCode: "def f():\n  a()\n\n  b()\r\n  c()\n  d()" });
-        assert.deepStrictEqual(results.map(r => r.text), ["def f():", "  a()\n  b()\n  c()", "  d()"]);
+        assert.deepStrictEqual(results.map(r => r.text), ["def f():", "  a()\n\n  b()\r\n  c()", "  d()"]);
+    });
+
+    test("keeps CRLF blocks as exact substrings of the original source", () => {
+        const inputCode = "function f() {\r\n\tlet total = 0;\r\n\treturn total;\r\n}";
+        const { results } = buildStubResponse({ inputCode });
+        assert.deepStrictEqual(results.map(r => r.text), [
+            "function f() {", "\tlet total = 0;\r\n\treturn total;\r\n}"
+        ]);
+        assert.ok(results.every(result => inputCode.includes(result.text)));
     });
 
     test("returns no results for empty code", () => {

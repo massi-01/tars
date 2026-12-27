@@ -28,4 +28,17 @@ suite('Installation', () => {
 			assert.strictEqual(await result, undefined);
 		});
 	}
+
+	test('an existing profile can be reopened and cancelled without losing it', async () => {
+		await services.profileService.saveProfile({ experience: 'Expert', languages: ['JavaScript'] });
+		const original = services.profileService.getProfile();
+		try {
+			const result = vscode.commands.executeCommand('tars.tom');
+			await vscode.window.tabGroups.close(await waitFor(() => findTab('Theory Of Mind Profiler'), 'the quiz tab'));
+			assert.strictEqual(await result, undefined);
+			assert.deepStrictEqual(services.profileService.getProfile(), original);
+		} finally {
+			await services.profileService.resetProfile();
+		}
+	});
 });

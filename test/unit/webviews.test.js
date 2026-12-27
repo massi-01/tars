@@ -2,6 +2,7 @@ const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { validProfileAnswers } = require("./helpers/profileAnswers");
 const { loadModule } = require("./helpers/loadModule");
 const { createVscodeMock, createContext } = require("./helpers/vscodeMock");
 
@@ -9,30 +10,40 @@ const MEDIA = path.resolve(__dirname, "../../media/webview");
 const { extensionUri } = createContext();
 
 /** Runs a script of media/webview on fake elements and returns the messages it posts. */
-function runScript(file, { byId, options = [] }) {
+function runScript(file, { byId, options = [], steps = [], editButtons = [], initialState }) {
     const messages = [];
     const alerts = [];
+    let state = initialState;
     const withClick = (element) => Object.assign(element, {
         addEventListener: (_event, listener) => { element.click = listener; }
     });
     Object.values(byId).forEach(withClick);
     options.forEach(withClick);
+    editButtons.forEach(withClick);
     vm.runInNewContext(fs.readFileSync(path.join(MEDIA, file), "utf-8"), {
-        acquireVsCodeApi: () => ({ postMessage: (m) => messages.push(structuredClone(m)) }),
+        acquireVsCodeApi: () => ({
+            postMessage: (m) => messages.push(structuredClone(m)),
+            getState: () => state,
+            setState: (value) => { state = structuredClone(value); }
+        }),
         alert: (m) => alerts.push(m),
-        document: { getElementById: (id) => byId[id], querySelectorAll: () => options }
+        document: {
+            getElementById: (id) => byId[id],
+            querySelectorAll: (selector) => selector === '[data-step]' ? steps :
+                selector === 'button[data-edit-step]' ? editButtons : options
+        }
     });
-    return { messages, alerts };
+    return { messages, alerts, getState: () => state };
 }
 
 suite("webviews", () => {
-    function open(file, openName, onSubmit = async (value) => value) {
+    function open(file, openName, onSubmit = async (value) => value, profile) {
         const vscode = createVscodeMock();
         const view = loadModule(file, { vscode });
-        const result = view[openName](extensionUri, onSubmit);
+        const result = view[openName](extensionUri, onSubmit, profile);
         return { view, result, panel: vscode.panels[0] };
     }
-    const openQuiz = (onSubmit) => open("src/webviews/profileQuizView.js", "openProfileQuizView", onSubmit);
+    const openQuiz = (onSubmit, profile) => open("src/webviews/profileQuizView.js", "openProfileQuizView", onSubmit, profile);
     const openConfiguration = (onSubmit) => open("src/webviews/configurationView.js", "openConfigurationView", onSubmit);
 
     for (const [name, openView] of [["configuration", openConfiguration], ["profileQuiz", openQuiz]]) {
@@ -51,15 +62,16 @@ suite("webviews", () => {
         const { panel, result } = openQuiz(async (value) => { submitted.push(value); return "saved"; });
         panel.send({ type: "other" });
         panel.send(undefined);
-        panel.send({ type: "saveConfig", value: 1 });
-        panel.send({ type: "saveConfig", value: 2 });
+        const valid = validProfileAnswers();
+        panel.send({ type: "saveConfig", value: valid });
+        panel.send({ type: "saveConfig", value: validProfileAnswers({ tone: "Neutral" }) });
         assert.strictEqual(await result, "saved");
-        assert.deepStrictEqual(submitted, [1]);
+        assert.deepStrictEqual(submitted, [valid]);
     });
 
     test("propagates errors that occur while saving", async () => {
         const { panel, result } = openQuiz(async () => { throw new Error("disk full"); });
-        panel.send({ type: "saveConfig", value: {} });
+        panel.send({ type: "saveConfig", value: validProfileAnswers() });
         await assert.rejects(result, /disk full/);
     });
 
@@ -81,23 +93,200 @@ suite("webviews", () => {
         ]);
     });
 
-    test("the quiz script sends the last option selected for each question", () => {
-        const { view, panel } = openQuiz();
-        const buttons = [...panel.webview.html.matchAll(/data-key="([^"]+)" data-value="([^"]+)"/g)]
-            .map(([, key, value]) => ({ dataset: { key, value }, classList: new Set() }));
+    function setupQuiz(initialState, profile) {
+        const { view, panel } = openQuiz(undefined, profile);
+        const focusableSection = () => ({ querySelector: () => ({ focus() {} }) });
+        const steps = view.QUESTIONS.map(q => ({
+            ...focusableSection(), dataset: { step: q.key }
+        }));
+        const buttons = [...panel.webview.html.matchAll(/data-key="([^"]+)" data-value="([^"]+)" aria-pressed="([^"]+)"/g)]
+            .map(([, key, value, pressed]) => {
+                const classes = new Set();
+                return {
+                    dataset: { key, value },
+                    "aria-pressed": pressed,
+                    getAttribute(name) { return this[name]; },
+                    classList: { toggle: (name, selected) => selected ? classes.add(name) : classes.delete(name) },
+                    setAttribute(name, value) { this[name] = value; }
+                };
+            });
         assert.strictEqual(buttons.length, view.QUESTIONS.flatMap(q => q.options).length);
-        for (const button of buttons) {
-            button.classList.remove = button.classList.delete;
-            button.parentElement = { children: buttons.filter(b => b.dataset.key === button.dataset.key) };
+
+        const byId = Object.fromEntries([
+            'review', 'review-status', 'back', 'next', 'save', 'error', 'step-label', 'progress',
+            ...view.QUESTIONS.map(q => `answer-${q.key}`)
+        ].map(id => [id, {}]));
+        Object.assign(byId.review, focusableSection(), {
+            dataset: { mode: panel.webview.html.match(/id="review" data-mode="([^"]+)"/)[1] }
+        });
+        const editButtons = [...panel.webview.html.matchAll(/data-edit-step="([^"]+)"/g)]
+            .map(([, editStep]) => ({ dataset: { editStep } }));
+        const runtime = runScript('profileQuiz.js', { byId, options: buttons, steps, editButtons, initialState });
+        return { ...runtime, questions: view.QUESTIONS, buttons, byId, steps, editButtons };
+    }
+
+    test("the quiz prevents continuing without an answer", () => {
+        const { byId, messages, steps } = setupQuiz();
+        byId.next.click();
+        assert.match(byId.error.textContent, /select an answer/);
+        assert.strictEqual(steps[0].hidden, false);
+        assert.strictEqual(steps[1].hidden, true);
+        byId.save.click();
+        assert.deepStrictEqual(messages, []);
+    });
+
+    test("the wizard preserves answers, supports multiple languages and submits from the review", () => {
+        const { byId, buttons, questions, messages, steps } = setupQuiz();
+        const expected = {};
+        for (const q of questions) {
+            const options = buttons.filter(b => b.dataset.key === q.key);
+            if (q.key === 'languages') {
+                options[0].click();
+                options[1].click();
+                options[1].click();
+                options[1].click();
+                expected[q.key] = q.options.slice(0, 2);
+            } else {
+                options[0].click();
+                options.at(-1).click();
+                expected[q.key] = q.options.at(-1);
+            }
+            byId.next.click();
         }
 
-        const byId = { save: {} };
-        const { messages } = runScript("profileQuiz.js", { byId, options: buttons });
-        buttons.forEach(button => button.click());
+        assert.strictEqual(byId.review.hidden, false);
+        assert.strictEqual(byId['answer-languages'].textContent, 'JavaScript, Python');
+        assert.strictEqual(byId.progress.value, questions.length + 1);
+        assert.ok(steps.every(step => step.hidden));
+        assert.deepStrictEqual(messages, []);
+
+        byId.back.click();
+        assert.strictEqual(steps.at(-1).hidden, false);
+        assert.strictEqual(buttons.filter(b => b.dataset.key === 'tone').at(-1)['aria-pressed'], 'true');
+        byId.next.click();
         byId.save.click();
 
-        const lastOptions = Object.fromEntries(view.QUESTIONS.map(q => [q.key, q.options.at(-1)]));
-        assert.deepStrictEqual(messages, [{ type: "saveConfig", value: lastOptions }]);
-        assert.strictEqual(buttons.filter(b => b.classList.has("selected")).length, view.QUESTIONS.length);
+        assert.deepStrictEqual(messages, [{ type: 'saveConfig', value: expected }]);
+    });
+
+    test("opens an existing profile directly in review without requiring another save", () => {
+        const profile = validProfileAnswers();
+        const { buttons, byId, messages, steps } = setupQuiz(undefined, profile);
+        assert.strictEqual(buttons.find(b => b.dataset.value === 'Expert')['aria-pressed'], 'true');
+        assert.strictEqual(buttons.find(b => b.dataset.value === 'Python')['aria-pressed'], 'true');
+        assert.strictEqual(byId.review.hidden, false);
+        assert.ok(steps.every(step => step.hidden));
+        assert.strictEqual(byId['answer-languages'].textContent, 'JavaScript, Python');
+        assert.strictEqual(byId.save.disabled, true);
+        byId.save.click();
+        assert.deepStrictEqual(messages, []);
+    });
+
+    test("edits a single answer and only sends changes when explicitly saved", () => {
+        const profile = validProfileAnswers();
+        const { buttons, byId, messages, editButtons, steps } = setupQuiz(undefined, profile);
+        editButtons.find(b => b.dataset.editStep === 'tone').click();
+        assert.strictEqual(steps.at(-1).hidden, false);
+        assert.strictEqual(byId.review.hidden, true);
+        assert.strictEqual(byId.next.textContent, 'Apply');
+
+        buttons.find(b => b.dataset.key === 'tone' && b.dataset.value === 'Neutral').click();
+        byId.next.click();
+        assert.strictEqual(byId.review.hidden, false);
+        assert.strictEqual(byId['answer-tone'].textContent, 'Neutral');
+        assert.deepStrictEqual(messages, []);
+        assert.strictEqual(byId.save.disabled, false);
+
+        byId.save.click();
+        byId.save.click();
+        assert.deepStrictEqual(messages, [{ type: 'saveConfig', value: { ...profile, tone: 'Neutral' } }]);
+    });
+
+    test("cancelling an individual edit restores the previous answer", () => {
+        const { buttons, byId, editButtons } = setupQuiz(undefined, validProfileAnswers());
+        editButtons.find(b => b.dataset.editStep === 'experience').click();
+        assert.strictEqual(byId.back.disabled, false);
+        buttons.find(b => b.dataset.value === 'Beginner').click();
+        byId.back.click();
+        assert.strictEqual(byId.review.hidden, false);
+        assert.strictEqual(byId['answer-experience'].textContent, 'Expert');
+        assert.strictEqual(byId.save.disabled, true);
+    });
+
+    test("an incomplete saved profile can be reviewed and completed before saving", () => {
+        const profile = validProfileAnswers({ tone: null });
+        const { buttons, byId, editButtons, messages } = setupQuiz(undefined, profile);
+        assert.strictEqual(byId['answer-tone'].textContent, 'Not answered');
+        assert.strictEqual(byId.save.disabled, true);
+        editButtons.find(b => b.dataset.editStep === 'tone').click();
+        byId.next.click();
+        assert.match(byId.error.textContent, /select an answer/);
+        buttons.find(b => b.dataset.key === 'tone' && b.dataset.value === 'Neutral').click();
+        byId.next.click();
+        byId.save.click();
+        assert.deepStrictEqual(messages, [{ type: 'saveConfig', value: { ...profile, tone: 'Neutral' } }]);
+    });
+
+    test("a first-time user can correct one answer from the final review", () => {
+        const { buttons, byId, questions, editButtons, messages } = setupQuiz();
+        for (const q of questions) {
+            buttons.find(b => b.dataset.key === q.key).click();
+            byId.next.click();
+        }
+        editButtons.find(b => b.dataset.editStep === 'role').click();
+        buttons.find(b => b.dataset.key === 'role' && b.dataset.value === 'Researcher').click();
+        byId.next.click();
+        assert.strictEqual(byId.review.hidden, false);
+        assert.strictEqual(byId['answer-role'].textContent, 'Researcher');
+        byId.save.click();
+        assert.strictEqual(messages[0].value.role, 'Researcher');
+    });
+
+    test("restores an in-progress individual edit and can still cancel it", () => {
+        const profile = validProfileAnswers();
+        const first = setupQuiz(undefined, profile);
+        first.editButtons.find(b => b.dataset.editStep === 'languages').click();
+        first.buttons.find(b => b.dataset.value === 'Python').click();
+        const restored = setupQuiz(first.getState(), profile);
+        restored.byId.back.click();
+        assert.strictEqual(restored.byId['answer-languages'].textContent, 'JavaScript, Python');
+        assert.strictEqual(restored.byId.save.disabled, true);
+    });
+
+    test("rejects incomplete or invalid answers received from the WebView", async () => {
+        const submitted = [];
+        const { panel, result } = openQuiz(async value => submitted.push(value));
+        panel.send({ type: 'saveConfig', value: { experience: 'Expert' } });
+        await assert.rejects(result, /missing answer/);
+        assert.deepStrictEqual(submitted, []);
+    });
+
+    test("validates the accepted fields, choices and language array", () => {
+        const { view } = openQuiz();
+        assert.doesNotThrow(() => view.validateProfileAnswers(validProfileAnswers()));
+        for (const value of [
+            null,
+            [],
+            validProfileAnswers({ extra: true }),
+            validProfileAnswers({ role: 'Unknown' }),
+            validProfileAnswers({ languages: 'JavaScript' }),
+            validProfileAnswers({ languages: [] }),
+            validProfileAnswers({ languages: Array(1) }),
+            validProfileAnswers({ languages: ['JavaScript', 'JavaScript'] }),
+            validProfileAnswers({ languages: ['Unknown'] })
+        ]) {
+            assert.throws(() => view.validateProfileAnswers(value));
+        }
+    });
+
+    test("the wizard restores an unfinished draft", () => {
+        const first = setupQuiz();
+        first.buttons.find(b => b.dataset.key === 'experience').click();
+        first.byId.next.click();
+
+        const restored = setupQuiz(first.getState());
+        assert.strictEqual(restored.steps[1].hidden, false);
+        restored.byId.back.click();
+        assert.strictEqual(restored.buttons.find(b => b.dataset.key === 'experience')['aria-pressed'], 'true');
     });
 });

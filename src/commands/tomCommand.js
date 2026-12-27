@@ -3,21 +3,23 @@ const { openProfileQuizView } = require('../webviews/profileQuizView');
 const { formatProfileForDisplay } = require('../services/profileService');
 
 /**
- * Opens the Theory of Mind quiz, unless the profile is already configured, and saves the answers.
- * @returns {Promise<object|undefined>} the profile, or undefined if the quiz is closed
+ * Opens the Theory of Mind wizard for a new or existing profile.
+ * The previous profile remains unchanged until the user saves valid answers.
+ * @returns {Promise<object|undefined>} the profile, or undefined if closed or saving fails
  */
 async function runTomQuiz({ extensionUri, profileService }) {
     const profile = profileService.getProfile();
-    if (profile) {
-        vscode.window.showInformationMessage("User profile already configured.");
-        return profile;
-    }
 
-    return openProfileQuizView(extensionUri, async (answers) => {
-        const savedProfile = await profileService.saveProfile(answers);
-        vscode.window.showInformationMessage("Configuration saved successfully!");
-        return savedProfile;
-    });
+    try {
+        return await openProfileQuizView(extensionUri, async (answers) => {
+            const savedProfile = await profileService.saveProfile(answers);
+            vscode.window.showInformationMessage("Configuration saved successfully!");
+            return savedProfile;
+        }, profile);
+    } catch (error) {
+        vscode.window.showErrorMessage(`Unable to save profile: ${error.message}`);
+        return undefined;
+    }
 }
 
 async function flushUserMind({ profileService }) {
