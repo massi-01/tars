@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versione** | branch `feature/cr3-foundation` |
+| **Versione** | Integrazione CR1, CR2 e CR3 |
 | **Ambito** | Estensione completa, eseguita in VS Code |
 
 I test di sistema verificano TARS dal punto di vista dell'utente: l'estensione compilata (`dist/`) gira in un VS Code reale e viene usata tramite i suoi comandi. Si dividono in:
@@ -18,7 +18,7 @@ Girano sul progetto di esempio `test/system/workspace`, in modalità stub: non s
 
 | File | Scenario | Cosa verifica |
 |---|---|---|
-| `smoke.test.js` | Installazione | Modalità stub spenta di default; tutti i comandi registrati; le due WebView si aprono e si chiudono senza salvare |
+| `smoke.test.js` | Installazione | Modalità stub spenta di default; tutti i comandi registrati; le due WebView si aprono e si chiudono senza salvare; profilo e configurazione Ollama esistenti si conservano dopo annullamento |
 | `explainCode.test.js` | Spiegazione di un file JavaScript | Ogni riga di ogni funzione riceve una spiegazione; il testo spiegato coincide con il codice |
 | | Costrutti importati | Il codice di `prices.js`, importato da `cart.js`, arriva al modello |
 | | Selezione | Viene spiegato e decorato solo il codice selezionato |
@@ -41,18 +41,34 @@ L'esito si registra come **OK**, **KO** (con una nota su cosa è successo) o **N
 
 | ID | Scenario | Precondizioni | Passi | Risultato atteso | Esito |
 |---|---|---|---|---|---|
-| M01 | Aspetto del questionario | — | Eseguire `Theory Of Mind Profiler` | Si apre la scheda con 7 domande; i pulsanti sono leggibili con tema chiaro e scuro | |
-| M02 | Compilazione del questionario | — | Selezionare una risposta per ogni domanda, poi cambiarne una; premere **Save configuration** | Per ogni domanda resta evidenziata una sola risposta; compare "Configuration saved successfully!" e la scheda si chiude | |
-| M03 | Profilo salvato | M02 eseguito | Eseguire `Log User Mind` | Il messaggio mostra le 7 risposte date in M02 | |
-| M04 | Questionario già compilato | M02 eseguito | Eseguire `Theory Of Mind Profiler`, poi `Flush Tars State` e di nuovo `Theory Of Mind Profiler` | Prima: "User profile already configured." e nessuna scheda. Dopo il reset il questionario si riapre | |
-| M05 | Aspetto della configurazione | — | Eseguire `Configure Tars` | Si apre la scheda con la scelta OpenAI/Ollama e i campi del provider selezionato | |
-| M06 | Dati obbligatori | — | Con OpenAI selezionato, salvare con API key vuota; con Ollama selezionato, usare host o modello vuoto | La configurazione non viene salvata e la scheda resta aperta con un messaggio valido | |
-| M07 | Salvataggio della configurazione | — | Scegliere un modello, inserire una API key qualsiasi e salvare; eseguire `Show Tars Config` | Compare "Configuration saved!" e la scheda si chiude. Nel pannello Output "TARS" il modello è indicato e la chiave è mascherata (`******`) | |
+| M01 | Aspetto del questionario | — | Aprire TARS > My profile | Wizard a sette domande, indicatore di avanzamento, leggibile con tema chiaro e scuro | |
+| M02 | Compilazione del questionario | — | Provare Next senza risposta; completare le domande, selezionando due lingue, poi Review e Save profile | L'avanzamento senza risposta è bloccato; riepilogo corretto; salvataggio riuscito | |
+| M03 | Profilo salvato | M02 eseguito | Riaprire My profile | Si apre il riepilogo con tutte le risposte salvate | |
+| M04 | Modifica mirata del profilo | M02 eseguito | Edit su un campo; annullare una modifica, poi modificarlo e salvare | Il primo annullamento conserva il valore; solo la modifica salvata persiste | |
+| M05 | Aspetto della configurazione | — | Aprire AI configuration, cambiare provider; provare tema chiaro, scuro e pannello stretto | Campi contestuali e leggibili, host Ollama disponibile per entrambi i provider | |
+| M06 | Dati obbligatori | Configurazione vuota | Salvare OpenAI senza chiave; Ollama senza modello, con host non HTTP(S) o contesto minore di 512 | Nessun salvataggio; messaggio leggibile; scheda aperta | |
+| M07 | Configurazione OpenAI | — | Salvare con chiave fittizia; riaprire, cambiare modello lasciando vuota la chiave e salvare; poi cambiare un campo e Cancel | Chiave non visibile, modello aggiornato, chiave mantenuta; Cancel conserva l'ultima configurazione salvata | |
 | M08 | Primo avvio guidato | Stato pulito, `tars.stubMode` spento | Aprire `src/cart.js` ed eseguire `Explain Code`; salvare la configurazione, poi il questionario | Le due schede si aprono una dopo l'altra; dopo il salvataggio il comando prosegue | |
-| M09 | Spiegazioni nell'editor (stub) | `tars.stubMode` attivo, M02 eseguito | Aprire `src/cart.js` ed eseguire `Explain Code` | Compare l'avviso "STUB mode"; accanto a ogni funzione appaiono spiegazioni `[STUB n/m]`, allineate in colonna, con bordo giallo e viola alternato, leggibili con tema chiaro e scuro | |
-| M10 | Mostra/nascondi | M09 eseguito | Eseguire due volte `Toggle Decorations` | Le spiegazioni spariscono e poi ricompaiono nella stessa posizione | |
+| M09 | Spiegazioni nell'editor (stub) | `tars.stubMode` attivo, M02 eseguito | Aprire `src/cart.js` ed eseguire `Explain Code` | Compare l'avviso "STUB mode"; appaiono spiegazioni `[STUB n/m]` leggibili accanto al codice, senza modificare il sorgente | |
+| M10 | Mostra/nascondi | M09 eseguito | Usare Hide explanations e Show explanations dal Control Center | Le spiegazioni spariscono e poi ricompaiono nella stessa posizione | |
 | M11 | LLM reale | Una API key OpenAI valida, `tars.stubMode` spento | Configurare TARS con la chiave, eseguire `Explain Code` su `src/cart.js` con profilo "Beginner", poi con "Expert" | Le spiegazioni descrivono correttamente il codice; con "Beginner" sono più dettagliate che con "Expert" | |
 | M12 | API key non valida | `tars.stubMode` spento | Configurare TARS con la chiave `sk-invalid` ed eseguire `Explain Code` | Compare un messaggio d'errore leggibile; VS Code resta utilizzabile e nessuna spiegazione viene mostrata | |
 | M13 | Pacchetto installabile | — | Generare il `.vsix` con `npx @vscode/vsce package`, installarlo in un VS Code pulito ed eseguire M01, M05 e M09 | L'estensione si attiva e le WebView mostrano stile e script (verifica che `media/webview` sia nel pacchetto) | |
 
 M11 richiede una API key a pagamento: se non è disponibile, segnare **N/A** e motivarlo.
+
+| ID | Scenario di integrazione finale | Precondizioni | Passi | Risultato atteso | Esito |
+|---|---|---|---|---|---|
+| M14 | Control Center | — | Aprire l'icona TARS; aprire e chiudere My profile e AI configuration | Le azioni e gli indicatori sono coerenti con i dati salvati | |
+| M15 | Ollama discovery | Ollama in esecuzione | AI configuration > Ollama; Refresh installed models, selezionare un modello, salvare e riaprire | Modello, host e contesto persistono; nessuna inferenza durante il salvataggio | |
+| M16 | Ollama non raggiungibile | Ollama spento oppure porta non in ascolto | Refresh installed models; poi correggere l'host e riprovare | Errore leggibile; pulsante riabilitato; configurazione non sovrascritta | |
+| M17 | Modalità simulazione e reale | Profilo e configurazione Ollama salvati | Execution mode > attivare STUB e generare; tornare alle impostazioni, disattivare STUB e generare su un'altra selezione | Sidebar indica STUB/Real models correttamente; annotazioni STUB e inferenza reale distinguibili | |
+| M18 | Indicizzazione PDF | STUB attivo o Ollama disponibile | Aprire il workspace di esempio, creare un PDF testuale relativo al codice, Index PDF documentation, generare su una selezione nuova; Clear PDF index, generare su un'altra selezione | Indicizzazione riuscita; dopo la pulizia nessun recupero dal PDF. I PDF restano sul disco | |
+
+Per M18, dalla radice del repository (prima di F5) si può generare un PDF di prova senza servizi esterni:
+
+```powershell
+node -e "require('./test/system/helpers/pdf').writePdf('./test/system/workspace/manual-demo.pdf', ['cartTotal sums the price multiplied by quantity for each item.', 'checkout applies the discount code to the total.'])"
+```
+
+Il PDF è ignorato da Git. Eliminarlo dopo la prova. L'indice RAG e la cache delle spiegazioni sono distinti; per evitare risultati già in cache, usare selezioni mai elaborate prima o un profilo diverso. I test reali richiedono un modello disponibile e vanno registrati come OK, KO o N/A in base all'ambiente effettivamente utilizzato.

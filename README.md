@@ -43,49 +43,41 @@ Open the VS Code command palette (`F1` or `Ctrl+Shift+P` on Windows/Linux, `Cmd+
 
 Then select the `.vsix` file provided in the **Releases** section of the repository.
 
-> ℹ️ The `.vsix` file is precompiled, so you don't need to run `npm install` or `npm run compile`.
+> Use a VSIX built from the intended release; older packaged versions do not contain the new interface. To build the current source, run `npm ci` and `npx @vscode/vsce package` from the repository root. For development, run `npm ci` and press F5 (which compiles the extension).
 
 ---
 
-### 2. Configure Tars
+### 2. Open the TARS Control Center
 
-Open the **Command Palette** (`F1`, `Ctrl+Shift+P`, or `Cmd+Shift+P`) and run the command:
+Click the TARS icon in the VS Code Activity Bar. The Control Center gives you access to all main tasks without opening the Command Palette.
 
-> ⚙️ **`Configure Tars`**
+| Action | Purpose |
+|---|---|
+| My profile | Complete the seven-question wizard; review saved answers and edit a single preference. Multiple programming languages can be selected. |
+| AI configuration | Choose OpenAI or Ollama and configure the model and host. The saved provider and model are displayed in the sidebar. |
+| Execution mode | Open VS Code settings for `tars.stubMode`; switch between real inference and offline simulation. |
+| Generate explanations | Explain the selected code or the active file. On first use, TARS requests any missing configuration and profile in real mode. |
+| Show / hide explanations | Hide or restore existing explanations in the active editor without new inference. |
+| Index PDF documentation | Index PDFs in the open workspace for retrieval-augmented explanations (RAG). |
+| Clear PDF index | Clear the in-memory document index without deleting PDFs. |
+| Help | Open the quick guide. |
 
-You will be prompted to provide the following information:
+### 3. Configure the AI provider
 
-1. **Provider**: Choose OpenAI or Ollama.
-2. **OpenAI**: Select a model and provide your API key.
-3. **Ollama**: Start Ollama, enter its host (default `http://localhost:11434`) and the model name. Use **Refresh installed models** to see available models; if the selected model is not installed, TARS downloads it the first time you request an explanation.
+From **AI configuration**, choose:
 
-> 💡 You can rerun `Configure Tars` at any time to change these settings.
+- **OpenAI**: select a model, enter your API key and save. When editing an existing OpenAI configuration, leave the key field blank to retain the saved key. The key is never rendered in the WebView; it remains in VS Code global state as in the original storage contract.
+- **Ollama**: start Ollama on the configured host (default `http://localhost:11434`). Click **Refresh installed models** and select a model, or enter its exact name manually. If it is not installed, TARS downloads it on the first explanation request. Configure the context window (minimum 512 tokens, default 4096) according to available memory.
 
-> ℹ️ Ollama must be installed and running on the configured host. Local model memory and speed requirements depend on the model you choose.
+The **Ollama Host** field is available for both providers because PDF embeddings use Ollama even when OpenAI generates the explanations. Saving a configuration does not test the connection. Switching to Ollama replaces the OpenAI configuration, including its API key. Cancel or close the tab to discard unsaved changes.
 
----
+After changing the Ollama host or switching STUB mode, clear the PDF index and index again. The index is held in memory; clearing it does not clear the explanation cache. For a fresh inference while testing RAG, use a previously unexplained code selection or a different profile.
 
-#### ✅ Main Commands
-
-To actually use TARS, run the following commands:
-
-- `TARS: Theory Of Mind Profiler`  
-  → Starts a short quiz to personalize explanations based on your mental model.
-
-- `TARS: Explain Code`  
-  → Analyzes and explains the selected code based on your profile.
-
-#### 🔧 Utility Commands
-
-- `TARS: Flush Tars State`  
-  → Clears all stored user profiling (useful to re-run the quiz or reset state).
-
-- `TARS: Log User Mind`  
-  → Logs the current profiling data to the console (for debugging).
+All existing commands remain accessible through the Command Palette, including `Flush Tars State` (reset profile), `Flush Tars Config` (reset AI configuration), `Log User Mind` and `Show Tars Config` (masked key in the TARS output channel).
 
 #### 🧪 Stub Mode (no API key, no Ollama)
 
-To check that the whole pipeline works without an OpenAI API key or a local Ollama instance, enable the setting **`tars.stubMode`** (Settings → search "TARS", or add `"tars.stubMode": true` to `settings.json`).
+To check that the whole pipeline works without an OpenAI API key or a local Ollama instance, click **Execution mode** in the Control Center and enable **`tars.stubMode`** (or add `"tars.stubMode": true` to `settings.json`).
 
 In stub mode:
 - the LLM is replaced by a deterministic stub (`src/stubs/stubChatModel.js`) that splits the code into blocks and returns explanations tagged `[STUB n/m]`, adapted to the user profile (experience, style, tone) and reporting whether RAG context and imported constructs were received;
@@ -131,6 +123,7 @@ Then, using **Perspective Taking**, the LLM adjusts its explanations as if it we
 | `extension.js` | Composition root: creates the services and registers the commands |
 | `src/commands/` | One module per command: interaction with VS Code, no business logic |
 | `src/webviews/` | Configuration form and profile quiz (HTML structure), without persistence |
+| `src/views/` | Native TARS Control Center and editor-aware actions |
 | `media/webview/` | Styles (CSS) and browser scripts (JS) of the WebViews |
 | `src/services/` | Configuration, user profile, cache, RAG and explanations, independent from VS Code |
 | `src/agent/` | LangGraph agent, prompts and LLM factory; one module per provider in `providers/` |

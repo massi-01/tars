@@ -22,7 +22,7 @@ suite('Project documentation (RAG, stub mode)', () => {
 
 	setup(async () => {
 		await t.resetTars(services);
-		await services.profileService.saveProfile({ experience: 'Beginner' });
+		await t.seedProfile(services, { experience: 'Beginner' });
 		record = t.recordExplanations(services);
 	});
 

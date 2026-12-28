@@ -3,6 +3,7 @@ const { openConfigurationView } = require('../webviews/configurationView');
 const { logger } = require('../utils/logger');
 const { LLMFactory } = require('../agent/llmFactory');
 const { LLMType } = require('../config/constants');
+const { validateConfiguration, validateOllamaHost } = require('../config/configurationValidation');
 
 /**
  * Asks the user for the LLM configuration and saves it.
@@ -11,13 +12,13 @@ const { LLMType } = require('../config/constants');
 async function configureTars({ extensionUri, configService }) {
     try {
         return await openConfigurationView(extensionUri, async (value) => {
-            const config = await configService.saveConfig(value);
+            const config = await configService.saveConfig(validateConfiguration(value, configService.getConfig()));
             vscode.window.showInformationMessage("Configuration saved!");
             return config;
         }, configService.getConfig(), async (message, webview) => {
             if (message?.type !== 'listOllamaModels') return;
             const models = await LLMFactory.listModels(LLMType.OLLAMA, {
-                baseUrl: message.value?.baseUrl
+                baseUrl: validateOllamaHost(message.value?.baseUrl)
             });
             await webview.postMessage({ type: 'ollamaModels', models });
         });

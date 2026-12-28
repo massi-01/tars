@@ -15,14 +15,13 @@ suite('Explain Code (stub mode)', () => {
 
 	setup(async () => {
 		await t.resetTars(services);
-		await services.profileService.saveProfile(BEGINNER);
+		await t.seedProfile(services, BEGINNER);
 		record = t.recordExplanations(services);
 	});
 
 	teardown(async () => {
 		record.restore();
-		await services.configService.clearConfig();
-		await services.profileService.resetProfile();
+		await t.clearStoredState(services);
 		services.explanationService.cacheService.clear();
 		services.decorationManager.clear();
 	});
@@ -80,7 +79,7 @@ suite('Explain Code (stub mode)', () => {
 		}
 
 		const callsBefore = record.agentCalls;
-		await services.profileService.saveProfile({ experience: 'Expert', tone: 'Professional' });
+		await t.seedProfile(services, { experience: 'Expert', tone: 'Professional' });
 		record.explained.length = 0;
 		await t.explainCode();
 		assert.ok(record.agentCalls > callsBefore, 'the explanations of the old profile were reused');
@@ -88,7 +87,7 @@ suite('Explain Code (stub mode)', () => {
 	});
 
 	test('reuses the cached explanations', async () => {
-		await services.profileService.saveProfile(BEGINNER);
+		await t.seedProfile(services, BEGINNER);
 		await t.openSample('src/cart.js', { waitForSymbols: true });
 		await t.explainCode();
 		const calls = record.agentCalls;
@@ -123,6 +122,7 @@ suite('Explain Code (stub mode)', () => {
 
 	test('without a profile a default one is used, and nothing is saved', async () => {
 		await vscode.commands.executeCommand('tars.flush');
+		await t.assertStoredState(() => services.profileService.getProfile(), null, 'Profile reset command');
 		await t.openSample('src/cart.js', { waitForSymbols: true });
 		await t.explainCode();
 

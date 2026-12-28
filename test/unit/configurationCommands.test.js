@@ -17,7 +17,7 @@ function setup(commandFile, serviceFile, state, extraMocks = {}) {
 suite("configureTarsCommand", () => {
     function create(tarsConfiguration, extraMocks) {
         const { vscode, commands, serviceModule, context } = setup(
-            "src/commands/configureTarsCommand.js", "src/services/configService.js", { tarsConfiguration }, extraMocks);
+            "src/commands/configureTarsCommand.js", "src/services/configService.js", { tarsConfiguration }, { "../agent/llmFactory": { LLMFactory: {} }, ...extraMocks });
         const configService = new serviceModule.ConfigService(context.globalState);
         return { vscode, commands, configService, services: { configService, extensionUri: context.extensionUri } };
     }
@@ -56,6 +56,82 @@ suite("configureTarsCommand", () => {
             type: "ollamaModels",
             models: ["qwen3:8b"]
         }]);
+    });
+
+    test("invalid discovery host is rejected without a provider call; connection errors are relayed", async () => {
+        let calls = 0;
+        const { vscode, commands, services } = create(undefined, {
+            "../agent/llmFactory": { LLMFactory: { listModels: async () => {
+                calls++;
+                throw new Error("Ollama not reachable");
+            } } }
+        });
+        const result = commands.configureTars(services);
+        const panel = vscode.panels[0];
+        await panel.send({ type: "listOllamaModels", value: { baseUrl: "file:///tmp" } });
+        assert.strictEqual(calls, 0);
+        assert.strictEqual(panel.webview.postedMessages.at(-1).type, "listOllamaModelsError");
+        await panel.send({ type: "listOllamaModels", value: { baseUrl: "http://localhost:11434" } });
+        assert.strictEqual(calls, 1);
+        assert.deepStrictEqual(panel.webview.postedMessages.at(-1), {
+            type: "listOllamaModelsError", message: "Ollama not reachable"
+        });
+        await panel.send({ type: "cancelForm" });
+        assert.strictEqual(await result, undefined);
+    });
+
+    test("retains a saved OpenAI key and preserves the selected Ollama host", async () => {
+        const { vscode, commands, services, configService } = create({
+            provider: "openai", llmName: "gpt-4o", apiKey: "sk-existing",
+            baseUrl: "http://localhost:11434"
+        });
+        const result = commands.configureTars(services);
+        assert.doesNotMatch(vscode.panels[0].webview.html, /sk-existing/);
+        await vscode.panels[0].send({ type: "modelConfig", value: {
+            provider: "openai", llmName: "gpt-4.1", apiKey: "",
+            baseUrl: "http://127.0.0.1:11434/"
+        } });
+        assert.strictEqual((await result).apiKey, "sk-existing");
+        assert.strictEqual(configService.getConfig().baseUrl, "http://127.0.0.1:11434");
+    });
+
+    test("rejects invalid configurations without overwriting existing state, then saves Ollama", async () => {
+        const { vscode, commands, services, configService } = create({
+            provider: "openai", llmName: "gpt-4o", apiKey: "sk-existing"
+        });
+        const original = configService.getConfig();
+        const result = commands.configureTars(services);
+        const panel = vscode.panels[0];
+        for (const value of [
+            { provider: "unknown" },
+            { provider: "openai", llmName: "" },
+            { provider: "ollama", llmName: "qwen3:8b", baseUrl: "file:///tmp", numCtx: 4096 },
+            { provider: "ollama", llmName: "qwen3:8b", baseUrl: "http://user:pass@localhost:11434", numCtx: 4096 },
+            { provider: "ollama", llmName: "qwen3:8b", baseUrl: "http://localhost:11434", numCtx: 511 }
+        ]) {
+            await panel.send({ type: "modelConfig", value });
+            assert.strictEqual(panel.disposed, false);
+            assert.deepStrictEqual(configService.getConfig(), original);
+            assert.strictEqual(panel.webview.postedMessages.at(-1).type, "modelConfigError");
+        }
+        await panel.send({ type: "modelConfig", value: {
+            provider: "ollama", llmName: " qwen3:8b ", baseUrl: "http://localhost:11434/", numCtx: 4096
+        } });
+        const saved = await result;
+        assert.strictEqual(saved.llmName, "qwen3:8b");
+        assert.strictEqual(saved.apiKey, null);
+        assert.strictEqual(saved.baseUrl, "http://localhost:11434");
+    });
+
+    test("rejects a missing key on first OpenAI setup and allows cancelling", async () => {
+        const { vscode, commands, services, configService } = create();
+        const result = commands.configureTars(services);
+        const panel = vscode.panels[0];
+        await panel.send({ type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "" } });
+        assert.strictEqual(panel.disposed, false);
+        assert.strictEqual(configService.getConfig(), null);
+        await panel.send({ type: "cancelForm" });
+        assert.strictEqual(await result, undefined);
     });
 
     test("reports configuration view errors to the user", async () => {
