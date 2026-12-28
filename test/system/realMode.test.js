@@ -19,8 +19,7 @@ suite('Explain Code without stub mode', () => {
 
 	teardown(async () => {
 		record.restore();
-		await services.configService.clearConfig();
-		await services.profileService.resetProfile();
+		await t.clearStoredState(services);
 		services.explanationService.cacheService.clear();
 	});
 
@@ -35,7 +34,7 @@ suite('Explain Code without stub mode', () => {
 	});
 
 	test('asks for the profile when only the configuration is saved', async () => {
-		await services.configService.saveConfig({ provider: 'openai', llmName: 'gpt-4o', apiKey: 'sk-test' });
+		await t.seedConfig(services, { provider: 'openai', llmName: 'gpt-4o', apiKey: 'sk-test' });
 		await t.openSample('src/cart.js');
 		const running = t.explainCode();
 		await vscode.window.tabGroups.close(await t.waitFor(() => t.findTab('Theory Of Mind Profiler'), 'the quiz tab'));
@@ -46,9 +45,11 @@ suite('Explain Code without stub mode', () => {
 
 	test('when the model is not reachable the command ends without explanations and without caching', async () => {
 		// Nothing listens on port 9: connections are refused
-		await services.configService.saveConfig({ provider: 'ollama', llmName: 'qwen', baseUrl: 'http://127.0.0.1:9' });
+		await t.seedConfig(services, { provider: 'ollama', llmName: 'qwen', baseUrl: 'http://127.0.0.1:9' });
 		assert.strictEqual(services.configService.getConfig().provider, 'ollama');
-		await services.profileService.saveProfile({ experience: 'Expert' });
+		await t.seedProfile(services, { experience: 'Expert' });
+		assert.strictEqual(services.configService.getConfig().provider, 'ollama');
+		assert.strictEqual(services.profileService.getProfile().experience, 'Expert');
 		await t.openSample('src/cart.js', { waitForSymbols: true });
 		await t.explainCode();
 
@@ -58,6 +59,7 @@ suite('Explain Code without stub mode', () => {
 
 		record.explained.length = 0;
 		await t.explainCode();
+		assert.ok(record.explained.length > 0, 'the second request did not reach the explanation service');
 		assert.ok(record.explained.every((e) => e.error), 'a failed explanation was cached');
 	});
 });

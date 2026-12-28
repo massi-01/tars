@@ -8,6 +8,10 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ### Added
 
+- Multi-step Theory of Mind wizard, progress indicator, answer validation, profile review and targeted editing.
+- TARS Activity Bar Control Center with profile/model status, explanation actions and PDF indexing.
+- Direct access to the STUB setting and PDF index clearing.
+
 - Stub mode (`tars.stubMode`) to run TARS without an OpenAI API key or Ollama.
 - Ollama provider with configurable host, installed-model discovery, model download and local chat inference.
 - Ollama support for PDF RAG embeddings, batch indexing, progress logs and oversized-query truncation.
@@ -16,6 +20,9 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 - Manual system test plan in `docs/system-test-plan.md`.
 
 ### Changed
+
+- AI configuration redesigned with VS Code theme colors, provider-specific controls, installed-model selection, host and context validation, explicit cancellation and retry after validation errors.
+- Existing OpenAI keys can be retained during edits without exposing them in the WebView.
 
 - Architecture split into commands, WebViews, services and agent, connected in `extension.js`.
 - WebViews moved to `src/webviews`, with styles and scripts in `media/webview`.

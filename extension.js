@@ -85,7 +85,10 @@ function activate(context) {
         'tars.help-command': () => helpCommand(),
         'tars.toggle-decorations': () => toggleDecorations(services),
         'tars.index-project': () => indexProjectCommand(services),
-        'tars.flushDB': () => services.ragService.flush()
+        'tars.flushDB': () => {
+            services.ragService.flush();
+            vscode.window.showInformationMessage('TARS PDF index cleared.');
+        }
     };
 
     const controlCenter = registerControlCenter(services);

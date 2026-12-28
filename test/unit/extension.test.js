@@ -66,5 +66,6 @@ suite("extension", () => {
         assert.strictEqual(lastMessage(), "Task Completed!");
 
         await run("tars.flushDB");
+        assert.strictEqual(lastMessage(), "TARS PDF index cleared.");
     });
 });

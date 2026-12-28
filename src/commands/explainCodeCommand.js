@@ -102,12 +102,13 @@ async function explainCodeCommand(services) {
 
             if (
                 providerCapabilities.anchorUnmatchedSingleExplanation &&
-                targets.length === 1 &&
+                // The agent validates one construct at a time, even in a whole-file request.
+                // Its single-explanation fallback must have the same scope here.
                 explanations.length === 1 &&
                 !rawText.includes(matchText.replace(/\s+/g, ' ').trim()) &&
                 matchText.trim()
             ) {
-                logger.warn('agent', 'Ollama returned an explanation instead of source text; anchoring it to the selected code.');
+                logger.warn('agent', 'Ollama returned an explanation instead of source text; anchoring it to the current code construct.');
                 description = matchText;
                 matchText = construct.sourceCode;
             }

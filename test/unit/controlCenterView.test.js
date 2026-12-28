@@ -55,11 +55,11 @@ suite('TARS control center', () => {
         const actions = items(provider);
         const commands = actions.map(item => item.command.command);
         assert.deepStrictEqual(commands, [
-            'tars.tom', 'tars.configure-tars', 'tars.explain-code',
-            'tars.toggle-decorations', 'tars.index-project', 'tars.help-command'
+            'tars.tom', 'tars.configure-tars', 'workbench.action.openSettings', 'tars.explain-code',
+            'tars.toggle-decorations', 'tars.index-project', 'tars.flushDB', 'tars.help-command'
         ]);
         const declared = manifest.contributes.commands.map(command => command.command);
-        assert.ok(commands.every(command => declared.includes(command)));
+        assert.ok(commands.every(command => declared.includes(command) || command === 'workbench.action.openSettings'));
         for (const action of actions) {
             assert.strictEqual(action.collapsibleState, vscode.TreeItemCollapsibleState.None);
             assert.ok(action.iconPath.id);
@@ -96,10 +96,12 @@ suite('TARS control center', () => {
         await services.configService.saveConfig({ provider: 'ollama', llmName: 'llama3.2', baseUrl: 'http://private-host:11434' });
         assert.strictEqual(item(provider, 'configuration').description, 'Ollama · llama3.2');
         assert.ok(!JSON.stringify(provider.getChildren()).includes('private-host'));
-        assert.strictEqual(item(provider, 'stub-mode'), undefined);
+        assert.strictEqual(item(provider, 'stub-mode').description, 'Real models');
         vscode.settings['tars.stubMode'] = true;
-        assert.strictEqual(item(provider, 'stub-mode').label, 'STUB mode');
-        assert.strictEqual(item(provider, 'stub-mode').command, undefined);
+        assert.strictEqual(item(provider, 'stub-mode').label, 'Execution mode');
+        assert.strictEqual(item(provider, 'stub-mode').description, 'STUB');
+        assert.strictEqual(item(provider, 'stub-mode').command.command, 'workbench.action.openSettings');
+        assert.deepStrictEqual(item(provider, 'stub-mode').command.arguments, ['tars.stubMode']);
         await services.configService.clearConfig();
         assert.strictEqual(item(provider, 'configuration').description, 'Not configured');
     });

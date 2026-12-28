@@ -13,9 +13,10 @@ const vscode = require('vscode');
  * @param {string} options.messageType - type of the message posted by the script on save
  * @param {(value: any) => Promise<any>} options.onSubmit
  * @param {(message: any, webview: vscode.Webview) => Promise<void>} [options.onMessage]
+ * @param {boolean} [options.keepOpenOnSubmitError] - allow correction and retry
  * @returns {Promise<any>} the result of `onSubmit`, or undefined if the view is closed without saving
  */
-function openFormView({ extensionUri, viewType, title, column, assetName, body, messageType, onSubmit, onMessage }) {
+function openFormView({ extensionUri, viewType, title, column, assetName, body, messageType, onSubmit, onMessage, keepOpenOnSubmitError = false }) {
     const mediaRoot = vscode.Uri.joinPath(extensionUri, 'media', 'webview');
     const panel = vscode.window.createWebviewPanel(viewType, title, column, {
         enableScripts: true,
@@ -41,14 +42,28 @@ ${body}
 
     return new Promise((resolve, reject) => {
         let submitted = false;
+        let closed = false;
 
         panel.webview.onDidReceiveMessage(async (message) => {
-            if (submitted) return;
+            if (submitted || closed) return;
+            if (message?.type === 'cancelForm') {
+                panel.dispose();
+                return;
+            }
             if (message?.type === messageType) {
                 submitted = true;
                 try {
                     resolve(await onSubmit(message.value));
                 } catch (error) {
+                    if (keepOpenOnSubmitError) {
+                        submitted = false;
+                        if (closed) resolve(undefined);
+                        else await panel.webview.postMessage({
+                            type: `${messageType}Error`,
+                            message: error.message
+                        });
+                        return;
+                    }
                     reject(error);
                 }
                 panel.dispose();
@@ -67,6 +82,7 @@ ${body}
         });
 
         panel.onDidDispose(() => {
+            closed = true;
             if (!submitted) resolve(undefined);
         });
     });

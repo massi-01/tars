@@ -1,6 +1,7 @@
 const assert = require('assert');
 const vscode = require('vscode');
-const { getServices, setStubMode, resetTars, waitFor, findTab } = require('./helpers/tars');
+const { getServices, setStubMode, resetTars, waitFor, findTab,
+	seedConfig, seedProfile, clearConfig, resetProfile, assertStoredState } = require('./helpers/tars');
 
 suite('Installation', () => {
 	let services;
@@ -29,16 +30,37 @@ suite('Installation', () => {
 		});
 	}
 
-	test('an existing profile can be reopened and cancelled without losing it', async () => {
-		await services.profileService.saveProfile({ experience: 'Expert', languages: ['JavaScript'] });
-		const original = services.profileService.getProfile();
+	test('an existing Ollama configuration can be reopened and cancelled without losing it', async () => {
+		await resetTars(services);
+		const original = await seedConfig(services, {
+			provider: 'ollama', llmName: 'qwen3:8b', baseUrl: 'http://localhost:11434', numCtx: 4096
+		});
 		try {
-			const result = vscode.commands.executeCommand('tars.tom');
-			await vscode.window.tabGroups.close(await waitFor(() => findTab('Theory Of Mind Profiler'), 'the quiz tab'));
+			await assertStoredState(() => services.configService.getConfig(), original, 'Ollama fixture before opening view');
+			const result = vscode.commands.executeCommand('tars.configure-tars');
+			const tab = await waitFor(() => findTab('TARS Configuration'), 'configuration tab');
+			assert.deepStrictEqual(services.configService.getConfig(), original, 'Ollama configuration while view is open');
+			await vscode.window.tabGroups.close(tab);
 			assert.strictEqual(await result, undefined);
-			assert.deepStrictEqual(services.profileService.getProfile(), original);
+			await assertStoredState(() => services.configService.getConfig(), original, 'Ollama configuration after cancellation');
 		} finally {
-			await services.profileService.resetProfile();
+			await clearConfig(services);
+		}
+	});
+
+	test('an existing profile can be reopened and cancelled without losing it', async () => {
+		await resetTars(services);
+		const original = await seedProfile(services, { experience: 'Expert', languages: ['JavaScript'] });
+		try {
+			await assertStoredState(() => services.profileService.getProfile(), original, 'Profile fixture before opening view');
+			const result = vscode.commands.executeCommand('tars.tom');
+			const tab = await waitFor(() => findTab('Theory Of Mind Profiler'), 'the quiz tab');
+			assert.deepStrictEqual(services.profileService.getProfile(), original, 'Profile while view is open');
+			await vscode.window.tabGroups.close(tab);
+			assert.strictEqual(await result, undefined);
+			await assertStoredState(() => services.profileService.getProfile(), original, 'Profile after cancellation');
+		} finally {
+			await resetProfile(services);
 		}
 	});
 });

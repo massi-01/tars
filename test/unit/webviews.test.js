@@ -11,6 +11,14 @@ const { extensionUri } = createContext();
 
 /** Runs a script of media/webview on fake elements and returns the messages it posts. */
 function runScript(file, { byId, options = [], steps = [], editButtons = [], initialState }) {
+    if (file === 'configuration.js') {
+        byId.cancel ??= {};
+        byId.baseUrl ??= { value: 'http://localhost:11434' };
+        if (byId.apiKey) byId.apiKey.dataset ??= {};
+        byId.ollamaModel ??= { value: '' };
+        byId.ollamaModels ??= {};
+        byId.ollamaModels.replaceChildren ??= function (...options) { this.options = options; };
+    }
     const messages = [];
     const alerts = [];
     let state = initialState;
@@ -22,6 +30,7 @@ function runScript(file, { byId, options = [], steps = [], editButtons = [], ini
     editButtons.forEach(withClick);
     const windowListeners = {};
     vm.runInNewContext(fs.readFileSync(path.join(MEDIA, file), "utf-8"), {
+        URL,
         acquireVsCodeApi: () => ({
             postMessage: (m) => messages.push(structuredClone(m)),
             getState: () => state,
@@ -47,7 +56,7 @@ suite("webviews", () => {
         return { view, result, panel: vscode.panels[0] };
     }
     const openQuiz = (onSubmit, profile) => open("src/webviews/profileQuizView.js", "openProfileQuizView", onSubmit, profile);
-    const openConfiguration = (onSubmit) => open("src/webviews/configurationView.js", "openConfigurationView", onSubmit);
+    const openConfiguration = (onSubmit, config) => open("src/webviews/configurationView.js", "openConfigurationView", onSubmit, config);
 
     for (const [name, openView] of [["configuration", openConfiguration], ["profileQuiz", openQuiz]]) {
         test(`${name} loads existing assets, only from media/webview`, () => {
@@ -108,7 +117,7 @@ suite("webviews", () => {
         assert.match(byId.saveStatus.textContent, /Saving configuration/);
         assert.strictEqual(byId.save.disabled, true);
         assert.deepStrictEqual(messages, [
-            { type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1" } }
+            { type: "modelConfig", value: { provider: "openai", llmName: "gpt-4o", apiKey: "sk-1", baseUrl: "http://localhost:11434" } }
         ]);
     });
 
@@ -159,9 +168,106 @@ suite("webviews", () => {
             value: { baseUrl: "http://localhost:11434" }
         }]);
         windowListeners.message({ data: { type: "ollamaModels", models: ["qwen3:8b"] } });
-        assert.deepStrictEqual(byId.ollamaModels.options.map(option => option.value), ["qwen3:8b"]);
+        assert.deepStrictEqual(byId.ollamaModels.options.map(option => option.value), ["", "qwen3:8b"]);
+        assert.strictEqual(byId.ollamaModels.disabled, false);
+        byId.ollamaModels.value = "qwen3:8b";
+        byId.ollamaModels.change();
+        assert.strictEqual(byId.ollamaModel.value, "qwen3:8b");
         assert.match(byId.modelStatus.textContent, /Found 1/);
         assert.strictEqual(byId.refreshModels.disabled, false);
+        byId.baseUrl.input();
+        assert.strictEqual(byId.ollamaModels.disabled, true);
+        byId.refreshModels.click();
+        windowListeners.message({ data: { type: "ollamaModels", models: [] } });
+        assert.match(byId.modelStatus.textContent, /No models installed/);
+        assert.strictEqual(byId.ollamaModels.disabled, true);
+    });
+
+    test("renders the saved configuration without embedding the secret", () => {
+        const { panel } = openConfiguration(undefined, {
+            provider: "openai", llmName: "custom-model", apiKey: "secret-key",
+            baseUrl: "http://localhost:11434"
+        });
+        assert.match(panel.webview.html, /data-has-key="true"/);
+        assert.match(panel.webview.html, /value="custom-model" selected/);
+        assert.doesNotMatch(panel.webview.html, /secret-key/);
+    });
+
+    test("reopens Ollama settings and never renders a legacy API key", () => {
+        const { panel } = openConfiguration(undefined, {
+            provider: "ollama", llmName: "qwen3:8b", baseUrl: "http://localhost:9999",
+            numCtx: 8192, apiKey: "legacy-secret"
+        });
+        assert.match(panel.webview.html, /value="ollama" selected/);
+        assert.match(panel.webview.html, /id="openAISettings" hidden/);
+        assert.match(panel.webview.html, /value="qwen3:8b"/);
+        assert.match(panel.webview.html, /value="http:\/\/localhost:9999"/);
+        assert.match(panel.webview.html, /value="8192"/);
+        assert.doesNotMatch(panel.webview.html, /legacy-secret/);
+    });
+
+    test("allows a retained OpenAI key, retries on error, and cancels", () => {
+        const byId = {
+            save: {}, provider: { value: "openai" },
+            openAISettings: {}, ollamaSettings: {}, refreshModels: {},
+            modelStatus: {}, saveStatus: {}, llmName: { value: "gpt-4.1" },
+            apiKey: { value: "", dataset: { hasKey: "true" } }
+        };
+        const { messages, windowListeners } = runScript("configuration.js", { byId });
+        byId.save.click();
+        byId.save.click();
+        assert.strictEqual(messages.length, 1);
+        assert.strictEqual(messages[0].value.apiKey, "");
+        windowListeners.message({ data: { type: "modelConfigError", message: "Invalid configuration" } });
+        assert.strictEqual(byId.save.disabled, false);
+        assert.match(byId.saveStatus.textContent, /Invalid configuration/);
+        byId.cancel.click();
+        assert.deepStrictEqual(messages.at(-1), { type: "cancelForm" });
+    });
+
+    test("validates the Ollama host and context, and permits model refresh after an error", () => {
+        const byId = {
+            save: {}, provider: { value: "ollama" }, openAISettings: {}, ollamaSettings: {},
+            refreshModels: {}, modelStatus: {}, saveStatus: {},
+            ollamaModel: { value: "qwen3:8b" }, baseUrl: { value: "file:///tmp" },
+            numCtx: { value: "511" }
+        };
+        const { messages, windowListeners } = runScript("configuration.js", { byId });
+        byId.refreshModels.click();
+        byId.save.click();
+        assert.strictEqual(messages.length, 0);
+        byId.baseUrl.value = "http://localhost:11434";
+        byId.save.click();
+        assert.match(byId.saveStatus.textContent, /512/);
+        byId.refreshModels.click();
+        assert.strictEqual(byId.baseUrl.disabled, true);
+        windowListeners.message({ data: { type: "listOllamaModelsError", message: "Unreachable" } });
+        assert.strictEqual(byId.baseUrl.disabled, false);
+        assert.strictEqual(byId.refreshModels.disabled, false);
+        assert.match(byId.modelStatus.textContent, /Unreachable/);
+        byId.refreshModels.click();
+        assert.strictEqual(messages.length, 2);
+    });
+
+    test("configuration form remains open after submission errors and supports retry", async () => {
+        let calls = 0;
+        const { panel, result } = openConfiguration(async () => {
+            if (++calls === 1) throw new Error("invalid");
+            return "saved";
+        });
+        await panel.send({ type: "modelConfig", value: {} });
+        assert.strictEqual(panel.disposed, false);
+        assert.deepStrictEqual(panel.webview.postedMessages, [{ type: "modelConfigError", message: "invalid" }]);
+        await panel.send({ type: "modelConfig", value: {} });
+        assert.strictEqual(await result, "saved");
+        assert.strictEqual(panel.disposed, true);
+    });
+
+    test("configuration cancel command closes without submitting", async () => {
+        const { panel, result } = openConfiguration(async () => assert.fail("unexpected save"));
+        await panel.send({ type: "cancelForm" });
+        assert.strictEqual(await result, undefined);
+        assert.strictEqual(panel.disposed, true);
     });
 
     function setupQuiz(initialState, profile) {

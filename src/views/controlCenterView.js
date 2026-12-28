@@ -4,13 +4,13 @@ const { QUESTIONS, validateProfileAnswers } = require('../webviews/profileQuizVi
 
 const VIEW_ID = 'tars.controlCenter';
 
-function action(id, label, icon, command, tooltip, description) {
+function action(id, label, icon, command, tooltip, description, args) {
     return {
         id,
         label,
         iconPath: new vscode.ThemeIcon(icon),
         collapsibleState: vscode.TreeItemCollapsibleState.None,
-        ...(command ? { command: { command, title: label } } : {}),
+        ...(command ? { command: { command, title: label, ...(args ? { arguments: args } : {}) } } : {}),
         tooltip,
         ...(description ? { description } : {})
     };
@@ -39,7 +39,7 @@ function configurationStatus(config) {
     if (!config) return 'Not configured';
     const provider = config.provider === 'openai' ? 'OpenAI' :
         config.provider === 'ollama' ? 'Ollama' : undefined;
-    if (!provider || !config.llmName) return 'Incomplete';
+    if (!provider || !config.llmName || (config.provider === 'openai' && !config.apiKey)) return 'Incomplete';
     // Never expose API keys, endpoints or other credentials in the tree.
     return `${provider} · ${config.llmName}`;
 }
@@ -102,8 +102,10 @@ class ControlCenterProvider {
                     `Create, review or edit your Theory of Mind profile. Status: ${profile}.`, profile),
                 action('configuration', 'AI configuration', 'settings-gear', 'tars.configure-tars',
                     `Saved AI configuration: ${configuration}. Click to configure. Connection not tested.`, configuration),
-                ...(stubMode ? [action('stub-mode', 'STUB mode', 'beaker', undefined,
-                    'Simulation is active: no real AI model is used. Change tars.stubMode in VS Code settings.')] : [])
+                action('stub-mode', 'Execution mode', stubMode ? 'beaker' : 'rocket', 'workbench.action.openSettings',
+                    stubMode ? 'Simulation is active. Click to change STUB mode in VS Code settings.' :
+                        'Real models are enabled. Click to configure STUB mode in VS Code settings.',
+                    stubMode ? 'STUB' : 'Real models', ['tars.stubMode'])
             ]),
             group('explanations', 'Code explanations', [
                 action('generate', this.generating ? 'Processing request…' : 'Generate explanations',
@@ -120,7 +122,9 @@ class ControlCenterProvider {
                     visibility === 'none' ? 'None in this editor' :
                         visibility === 'visible' ? 'Visible' : 'Hidden'),
                 action('index', 'Index PDF documentation', 'search', 'tars.index-project',
-                    'Index PDF documents in the workspace for retrieval-augmented explanations.')
+                    'Index PDF documents in the workspace for retrieval-augmented explanations.'),
+                action('clear-index', 'Clear PDF index', 'trash', 'tars.flushDB',
+                    'Clear the in-memory PDF index without deleting PDFs. Re-index after changing STUB mode or Ollama host.')
             ]),
             action('help', 'Help', 'question', 'tars.help-command',
                 'Show help for the available TARS commands.')
